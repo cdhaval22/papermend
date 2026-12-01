@@ -28,18 +28,18 @@ async function attach() {
 }
 const st = () => page.evaluate(() => (document.querySelector("#st") || {}).textContent || "");
 async function tapPdf(x, y) {
-  // tap a point given in PDF points on a 612 x 792 page, scrolling it into view first
-  for (let i = 0; i < 3; i++) {
+  // tap a point given in PDF points on a 612 x 792 page, scrolling it into view first (never onto the bars)
+  for (let i = 0; i < 4; i++) {
     const b = await page.locator("#pg").boundingBox(), vp = await page.evaluate(() => [innerWidth, innerHeight]);
     const px = b.x + (x / 612) * b.width, py = b.y + (y / 792) * b.height;
-    const navTop = await page.evaluate(() => { const n = document.querySelector("#mnav"); const r = n && n.getClientRects().length ? n.getBoundingClientRect().top : innerHeight; return Math.min(r, innerHeight); });
+    const navTop = await page.evaluate(() => { const n = document.querySelector("#mnav"); return n && n.getClientRects().length ? n.getBoundingClientRect().top : innerHeight; });
     if (px > 4 && px < vp[0] - 4 && py > 140 && py < navTop - 30) return page.mouse.click(px, py);
-    await page.evaluate(([dx, dy]) => { const s = document.querySelector("#scr") || document.scrollingElement; s.scrollBy(dx, dy); }, [px - vp[0] / 2, py - vp[1] / 2]);
-    await sleep(400);
+    await page.evaluate(([dx, dy]) => { scrollBy(0, dy); const s = document.querySelector("#scr"); s && (s.scrollLeft += dx); }, [px - vp[0] / 2, py - vp[1] / 2]);
+    await sleep(500);
   }
-  const b = await page.locator("#pg").boundingBox();
-  await page.mouse.click(b.x + (x / 612) * b.width, b.y + (y / 792) * b.height);
+  throw new Error(`couldn't bring (${x}, ${y}) into view`);
 }
+
 async function uiTap(selectors, what) {
   for (const s of selectors) { try { await device.tap(s, { timeout: 8000 }); return JSON.stringify(s); } catch {} }
   throw new Error("couldn't find " + what + " on screen");
