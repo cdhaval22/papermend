@@ -67,7 +67,7 @@ await step("open a PDF with 'Open with'", async () => {
 await step("bottom bar and More sheet", async () => {
   await page.click("#mnav [data-n=markup]"); await sleep(600); await shot("mark up tools");
   await page.click("#mnav [data-n=more]"); await sleep(600); await shot("more sheet");
-  await page.click(".mscrim"); await page.click("#mnav [data-n=edit]");
+  await page.click(".mscrim", { position: { x: 20, y: 20 } }); await page.click("#mnav [data-n=edit]");
   return { mode: await page.evaluate(() => document.querySelector("#pg").className.split(" ")[0]) };
 });
 
