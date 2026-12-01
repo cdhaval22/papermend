@@ -32,7 +32,8 @@ async function tapPdf(x, y) {
   for (let i = 0; i < 3; i++) {
     const b = await page.locator("#pg").boundingBox(), vp = await page.evaluate(() => [innerWidth, innerHeight]);
     const px = b.x + (x / 612) * b.width, py = b.y + (y / 792) * b.height;
-    if (px > 4 && px < vp[0] - 4 && py > 200 && py < vp[1] - 220) return page.mouse.click(px, py);
+    const navTop = await page.evaluate(() => { const n = document.querySelector("#mnav"); const r = n && n.getClientRects().length ? n.getBoundingClientRect().top : innerHeight; return Math.min(r, innerHeight); });
+    if (px > 4 && px < vp[0] - 4 && py > 140 && py < navTop - 30) return page.mouse.click(px, py);
     await page.evaluate(([dx, dy]) => { const s = document.querySelector("#scr") || document.scrollingElement; s.scrollBy(dx, dy); }, [px - vp[0] / 2, py - vp[1] / 2]);
     await sleep(400);
   }

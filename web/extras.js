@@ -249,7 +249,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     return { runs, align, width: customW, spacing: parseFloat(sp.value) || null };
   }
   function prep() { window.__inlFmt = payload(); $("#tx").value = getText(); setTimeout(() => { window.__inlFmt = null; }, 0); }
-  function close() { open = false; info = null; ov.hidden = true; hd.hidden = true; tb.hidden = true; ov.textContent = ""; document.body.classList.remove("inl-open"); setTimeout(() => { window.__inlBusy = false; }, 0); }
+  function close() { try { ov.blur(); document.activeElement && document.activeElement !== document.body && document.activeElement.blur(); } catch {} open = false; info = null; ov.hidden = true; hd.hidden = true; tb.hidden = true; ov.textContent = ""; document.body.classList.remove("inl-open"); setTimeout(() => { window.__inlBusy = false; }, 0); }
   function commit() {
     if (!open) return;
     if (!changed() || (info.kind === "add" && !getText().trim())) return cancel();
@@ -1513,7 +1513,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   const press = (sel) => { const b = typeof sel === "string" ? $(sel) : sel; b && !b.disabled && b.click(); };
   const mode = (m) => press(`[data-m=${m}]`);
   const wantM = () => native || matchMedia("(max-width: 760px)").matches;
-  const apply = () => root.classList.toggle("m", wantM());
+  const apply = () => { root.classList.toggle("m", wantM()); root.classList.add("mready"); };
   apply(); matchMedia("(max-width: 760px)").addEventListener("change", apply);
   const isHome = () => body.classList.contains("m-home") || $("#viewer").hidden;
 
@@ -1628,7 +1628,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     const list = await allRecent(), loaded = !$("#viewer").hidden || (E().count && E().count() > 0);
     home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more. Everything stays on this device.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button></div>`
       + (loaded && curName ? `<div class="cont" id="mcont">${ic("edit")}<div style="flex:1;min-width:0"><b style="font-weight:500">Continue editing</b><br><small style="color:var(--m-onv)">${esc(curName)}</small></div>${ic("chevron_right")}</div>` : "")
-      + `<h3>Recent</h3>` + (list.length ? list.map((r, i) => `<div class="ri" data-i="${i}" role="button" tabindex="0"><span class="th" style="background-image:url('${r.thumb || ""}')"></span><div class="tx"><b>${esc(r.name)}</b><small>${when(r.time)} · ${r.pages || "?"} page${r.pages === 1 ? "" : "s"}</small></div><button type="button" class="x" aria-label="Remove from recent">${ic("close", 20)}</button></div>`).join("") : '<p class="none">Files you open appear here.</p>');
+      + `<h3>Recent</h3>` + (list.length ? list.map((r, i) => `<div class="ri" data-i="${i}" role="button" tabindex="0"><span class="rth" style="background-image:url('${r.thumb || ""}')"></span><div class="tx"><b>${esc(r.name)}</b><small>${when(r.time)} · ${r.pages || "?"} page${r.pages === 1 ? "" : "s"}</small></div><button type="button" class="x" aria-label="Remove from recent">${ic("close", 20)}</button></div>`).join("") : '<p class="none">Files you open appear here.</p>');
     home.querySelector("#mopen").onclick = () => press("#open");
     const c = home.querySelector("#mcont"); c && (c.onclick = leaveHome);
     home.querySelectorAll(".ri").forEach((el) => {

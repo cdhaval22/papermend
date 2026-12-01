@@ -277,12 +277,17 @@ html.m #mhome{display:block}
 #mhome h3{font-size:14px;font-weight:500;color:var(--m-onv);margin:4px 4px 8px}
 #mhome .ri{display:flex;align-items:center;gap:14px;padding:10px 4px;border-radius:12px;cursor:pointer}
 #mhome .ri:active{background:var(--hl)}
-#mhome .ri .th{width:44px;height:58px;border-radius:6px;background:#fff center/cover no-repeat;box-shadow:0 0 0 1px var(--m-outv);flex:none}
+#mhome .ri .rth{width:44px;height:58px;border-radius:6px;background:#fff center/cover no-repeat;box-shadow:0 0 0 1px var(--m-outv);flex:none}
 #mhome .ri .tx{flex:1;min-width:0}#mhome .ri b{display:block;font-weight:400;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mhome .ri small{color:var(--m-onv);font-size:13px}
 #mhome .ri .x{border:0;min-height:40px;width:40px;padding:0;color:var(--m-onv);display:flex;align-items:center;justify-content:center}
 #mhome .none{color:var(--m-onv);font-size:14px;padding:6px 4px}
 html.m #restore{background:var(--m-sc);border:0;border-radius:16px;margin:8px 0 16px;text-align:left}
+/* while the editor starts: a simple loading screen */
+html.m:not(.mready) body>*{visibility:hidden}
+html.m:not(.mready) body::before{content:"";position:fixed;left:50%;top:42%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:4px solid var(--m-sec);border-top-color:var(--m-pri);animation:mspin 0.9s linear infinite;visibility:visible}
+html.m:not(.mready) body::after{content:"PaperMend";position:fixed;left:0;right:0;top:calc(42% + 36px);text-align:center;color:var(--m-onv);font-size:15px;visibility:visible}
+@keyframes mspin{to{transform:rotate(360deg)}}
 /* more sheet and overflow menu */
 html.m .mscrim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.32)}
 html.m .mscrim.show{display:block}
@@ -299,6 +304,7 @@ html.m #mmenu.show{display:block}
 #mmenu button svg{color:var(--m-onv)}
 #mmenu button:active{background:var(--hl)}
 </style></head><body>
+<script>/* phone layout from the first paint (the Android app, or a narrow screen) */try{var C=window.Capacitor;if((C&&C.isNativePlatform&&C.isNativePlatform())||matchMedia("(max-width: 760px)").matches)document.documentElement.classList.add("m")}catch(e){}</script>
 <header><button class="p" id="open">Open</button><input id="file" multiple type="file" accept="application/pdf,.pdf" hidden disabled><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="pages">Pages</button><span class="sp"></span><button id="save" class="p" disabled>Save</button></header>
 <div id="st">Loading the editing engine…</div>
 <div id="boot" style="padding:0 12px;color:var(--mu);font-size:13px">First load takes a few seconds.</div>
