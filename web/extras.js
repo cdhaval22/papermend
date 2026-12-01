@@ -1488,6 +1488,8 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   const OPEN = ["#inl", "#fpk", ".pop3", ".modal3", "#cm", "#hp", "#sg", "#svp", "#pgs", "#ocp", "#rs", "#cs", "#xp", "#fm", "#sheet", "#restore", "#rdp"];
   const visible = () => OPEN.flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => !e.hidden && e.getClientRects().length > 0).length;
   APP.addListener("backButton", () => {
+    const panelOpen = OPEN.some((sel) => [...document.querySelectorAll(sel)].some((e) => !e.hidden && e.getClientRects().length > 0));
+    if (!panelOpen && window.__mBack && window.__mBack()) return;
     const side = [...document.querySelectorAll(".side3, #cmts")].find((e) => !e.hidden);
     if (side) { side.hidden = true; side.open = false; return; }
     const before = visible(), pgc = $("#pg") && $("#pg").className;
@@ -1495,4 +1497,186 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     setTimeout(() => { if (visible() === before && (!$("#pg") || $("#pg").className === pgc) && before === 0) APP.minimizeApp(); }, 60);
   });
+})();
+
+// ---- Phone design (Material 3): Android app, and the web version on narrow screens.
+// Adds an app bar, a bottom navigation bar, a home screen with recent files, bottom sheets and a snackbar.
+// The editor underneath is the same; these controls press its existing buttons.
+(function mobileUI() {
+  const E = () => window.__ed;
+  if (!E() || !E().snap || !window.__openFile || !document.querySelector("#tbar")) return setTimeout(mobileUI, 100);
+  const $ = (s) => document.querySelector(s), root = document.documentElement, body = document.body;
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const IC = {"arrow_back": "m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z", "undo": "M259-200v-60h310q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l114 114-42 42-186-186 186-186 42 42-114 114h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H259Z", "redo": "M392-200q-95 0-163.5-64T160-422q0-94 68.5-158T392-644h294L572-758l42-42 186 186-186 186-42-42 114-114H391q-70 0-120.5 46.5T220-422q0 69 50.5 115.5T391-260h310v60H392Z", "more_vert": "M479.86-160Q460-160 446-174.14t-14-34Q432-228 446.14-242t34-14Q500-256 514-241.86t14 34Q528-188 513.86-174t-34 14Zm0-272Q460-432 446-446.14t-14-34Q432-500 446.14-514t34-14Q500-528 514-513.86t14 34Q528-460 513.86-446t-34 14Zm0-272Q460-704 446-718.14t-14-34Q432-772 446.14-786t34-14Q500-800 514-785.86t14 34Q528-732 513.86-718t-34 14Z", "edit": "M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z", "draw": "M160-120v-128l571-571q11-11 22.5-16t24.5-5q12 0 23.5 5t22.5 16l35 35q11 10 16 21.5t5 24.5q0 12-5 24t-16 23L288-120H160Zm60-60h44l446-446-22-22-22-22-446 446v44Zm601-557-44-44 44 44Zm-133 89-22-22 44 44-22-22ZM560-120q78 0 139-36.5T760-260q0-40-29.5-73.5T638-386l-47 47q50 12 79.5 34t29.5 45q0 32-40.5 56T560-180q-12 0-21 8.5t-9 21.5q0 12 9 21t21 9ZM240-414l48-48q-54-13-81-27.5T180-520q0-16 21.5-30.5T290-590q83-31 111.5-59.5T430-719q0-56-41-88.5T280-840q-42 0-76 14.5T153-789q-8 9-7.5 21t11.5 20q10 8 22.5 6.5T200-751q15-15 34-22t46-7q46 0 68 18t22 43q0 20-19 35t-85 39q-94 34-120 62t-26 63q0 32 28 62t92 44Z", "dynamic_form": "M140-510q-24.75 0-42.37-17.63Q80-545.25 80-570v-170q0-24.75 17.63-42.38Q115.25-800 140-800h400v290H140Zm0-60h340v-170H140v170Zm0 410q-24.75 0-42.37-17.63Q80-195.25 80-220v-170q0-24.75 17.63-42.38Q115.25-450 140-450h480v290H140Zm0-60h420v-170H140v170Zm540 60v-350h-80v-290h280l-80 220h80L680-160ZM195-275h60v-60h-60v60Zm0-350h60v-60h-60v60Zm-55 55v-170 170Zm0 350v-170 170Z", "auto_stories": "M480-160q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740v506q51-33 107-49.5T700-300q36 0 78.5 7t81.5 29v-505q9.89 3.75 19.44 7.87Q889-757 898-752q10 6 16 15.68 6 9.67 6 20.32v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59Zm60-167v-353l260-260v387L540-327Zm-120 63v-439q-34-19-79-28t-81-9q-47 0-87.5 10T100-704.47V-264q35-17 75.5-26.5t85-9.5q44.5 0 84.5 9.5t75 26.5Zm0 0v-439 439Z", "apps": "M179-179q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-433q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-687q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Z", "folder_open": "M140-160q-23 0-41.5-18.5T80-220v-520q0-23 18.5-41.5T140-800h281l60 60h339q23 0 41.5 18.5T880-680H455l-60-60H140v520l102-400h698L833-206q-6 24-22 35t-41 11H140Zm63-60h572l84-340H287l-84 340Zm0 0 84-340-84 340Zm-63-460v-60 60Z", "history": "M477-120q-149 0-253-105.5T120-481h60q0 125 86 213t211 88q127 0 215-89t88-216q0-124-89-209.5T477-780q-68 0-127.5 31T246-667h105v60H142v-208h60v106q52-61 123.5-96T477-840q75 0 141 28t115.5 76.5Q783-687 811.5-622T840-482q0 75-28.5 141t-78 115Q684-177 618-148.5T477-120Zm128-197L451-469v-214h60v189l137 134-43 43Z", "picture_as_pdf": "M331-431h37v-83h48q15.73 0 26.36-10.64Q453-535.28 453-551v-48q0-15.72-10.64-26.36Q431.73-636 416-636h-85v205Zm37-120v-48h48v48h-48Zm129 120h84q15 0 26-10.64 11-10.63 11-26.36v-131q0-15.72-11-26.36Q596-636 581-636h-84v205Zm37-37v-131h47v131h-47Zm133 37h37v-83h50v-37h-50v-48h50v-37h-87v205ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z", "search": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389Z", "table": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm270-250H180v190h270v-190Zm60 0v190h270v-190H510Zm-60-60v-190H180v190h270Zm60 0h270v-190H510v190ZM180-680h600v-100H180v100Z", "image": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm56-97h489L578-473 446-302l-93-127-117 152Zm-56 97v-600 600Z", "save": "M840-683v503q0 24-18 42t-42 18H180q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h503l157 157Zm-60 27L656-780H180v600h600v-476ZM553.5-275.26q30.5-30.27 30.5-73.5 0-43.24-30.26-73.74-30.27-30.5-73.5-30.5-43.24 0-73.74 30.26-30.5 30.27-30.5 73.5 0 43.24 30.26 73.74 30.27 30.5 73.5 30.5 43.24 0 73.74-30.26ZM233-584h358v-143H233v143Zm-53-72v476-600 124Z", "share": "M686-80q-47.5 0-80.75-33.25T572-194q0-8 5-34L278-403q-16.28 17.34-37.64 27.17Q219-366 194-366q-47.5 0-80.75-33T80-480q0-48 33.25-81T194-594q24 0 45 9.3 21 9.29 37 25.7l301-173q-2-8-3.5-16.5T572-766q0-47.5 33.25-80.75T686-880q47.5 0 80.75 33.25T800-766q0 47.5-33.25 80.75T686-652q-23.27 0-43.64-9Q622-670 606-685L302-516q3 8 4.5 17.5t1.5 18q0 8.5-1 16t-3 15.5l303 173q16-15 36.09-23.5 20.1-8.5 43.07-8.5Q734-308 767-274.75T800-194q0 47.5-33.25 80.75T686-80Zm.04-60q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5Zm-492-286q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5ZM724.5-727.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM686-194ZM194-480Zm492-286Z", "print": "M658-648v-132H302v132h-60v-192h476v192h-60Zm-518 60h680-680Zm599 95q12 0 21-9t9-21q0-12-9-21t-21-9q-12 0-21 9t-9 21q0 12 9 21t21 9Zm-81 313v-192H302v192h356Zm60 60H242v-176H80v-246q0-45.05 30.5-75.53Q141-648 186-648h588q45.05 0 75.53 30.47Q880-587.05 880-542v246H718v176Zm102-236v-186.21Q820-562 806.78-575q-13.23-13-32.78-13H186q-19.55 0-32.77 13.22Q140-561.55 140-542v186h102v-76h476v76h102Z", "help": "M511-258q11-11 11-27t-11-27q-11-11-27-11t-27 11q-11 11-11 27t11 27q11 11 27 11t27-11Zm-62-135h59q0-26 6.5-47.5T555-490q31-26 44-51t13-55q0-53-34.5-85T486-713q-49 0-86.5 24.5T345-621l53 20q11-28 33-43.5t52-15.5q34 0 55 18.5t21 47.5q0 22-13 41.5T508-512q-30 26-44.5 51.5T449-393Zm31 313q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z", "close": "m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z", "check": "M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z", "delete": "M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-41v-60h188v-30h264v30h188v60h-41v570q0 24-18 42t-42 18H261Zm438-630H261v570h438v-570ZM367-266h60v-399h-60v399Zm166 0h60v-399h-60v399ZM261-750v570-570Z", "add": "M450-450H200v-60h250v-250h60v250h250v60H510v250h-60v-250Z", "text_fields": "M290-160v-540H80v-100h520v100H390v540H290Zm360 0v-340H520v-100h360v100H750v340H650Z", "select_all": "M285-285v-390h390v390H285Zm60-60h270v-270H345v270ZM180-180v60q-24.75 0-42.37-17.63Q120-155.25 120-180h60Zm-60-105v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm60-165h-60q0-24.75 17.63-42.38Q155.25-840 180-840v60Zm105 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60q0 25-17.62 42.5Q804.75-120 780-120Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60q24.75 0 42.38 17.62Q840-804.75 840-780h-60Z", "link": "M450-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h170v60H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h170v60ZM325-450v-60h310v60H325Zm185 170v-60h170q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H510v-60h170q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H510Z", "bookmarks": "M160-80v-581q0-24.75 17.63-42.38Q195.25-721 220-721h360q24.75 0 42.38 17.62Q640-685.75 640-661v581L400-199 160-80Zm60-97 180-89 180 89v-484H220v484Zm520-62v-582H284v-60h456q24.75 0 42.38 17.62Q800-845.75 800-821v582h-60ZM220-661h360-360Z", "comment": "M240-400h480v-60H240v60Zm0-130h480v-60H240v60Zm0-130h480v-60H240v60ZM880-80 720-240H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v740ZM140-300h606l74 80v-600H140v520Zm0 0v-520 520Z", "document_scanner": "M80-745v-175h175v60H140v115H80Zm740 0v-115H705v-60h175v175h-60ZM80-40v-175h60v115h115v60H80Zm625 0v-60h115v-115h60v175H705ZM260-220h440v-520H260v520Zm0 60q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h440q24 0 42 18t18 42v520q0 24-18 42t-42 18H260Zm110-410h220v-60H370v60Zm0 120h220v-60H370v60Zm0 120h220v-60H370v60ZM260-220v-520 520Z", "chevron_right": "M530-481 332-679l43-43 241 241-241 241-43-43 198-198Z", "info": "M453-280h60v-240h-60v240Zm50.5-323.2q9.5-9.2 9.5-22.8 0-14.45-9.48-24.22-9.48-9.78-23.5-9.78t-23.52 9.78Q447-640.45 447-626q0 13.6 9.48 22.8 9.48 9.2 23.5 9.2t23.52-9.2ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z", "grid_on": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-400h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-620h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160Z", "download": "M480-313 287-506l43-43 120 120v-371h60v371l120-120 43 43-193 193ZM220-160q-24 0-42-18t-18-42v-143h60v143h520v-143h60v143q0 24-18 42t-42 18H220Z", "tune": "M427-120v-225h60v83h353v60H487v82h-60Zm-307-82v-60h247v60H120Zm187-166v-82H120v-60h187v-84h60v226h-60Zm120-82v-60h413v60H427Zm166-165v-225h60v82h187v60H653v83h-60Zm-473-83v-60h413v60H120Z", "font_download": "M264-240h67l45-124h209l45 124h66L512-720h-65L264-240Zm133-179 82-230h2l82 230H397ZM140-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h680q24 0 42 18t18 42v680q0 24-18 42t-42 18H140Zm1-60h680v-680H141v680Zm0-680v680-680Z", "description": "M319-250h322v-60H319v60Zm0-170h322v-60H319v60ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h361l219 219v521q0 24-18 42t-42 18H220Zm331-554v-186H220v680h520v-494H551ZM220-820v186-186 680-680Z", "fit_width": "M120-120v-720h60v720h-60Zm660 0v-720h60v720h-60ZM285-450v-60h60v60h-60Zm165 0v-60h60v60h-60Zm165 0v-60h60v60h-60Z", "zoom_in": "M796-121 533-384q-30 26-69.96 40.5Q423.08-329 378-329q-108.16 0-183.08-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l264 262-44 44ZM377-389q81.25 0 138.13-57.5Q572-504 572-585t-56.87-138.5Q458.25-781 377-781q-82.08 0-139.54 57.5Q180-666 180-585t57.46 138.5Q294.92-389 377-389Zm-31-85v-82h-82v-60h82v-81h60v81h81v60h-81v82h-60Z", "zoom_out": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389ZM275-556v-60h201v60H275Z", "open_in_new": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h279v60H180v600h600v-279h60v279q0 24-18 42t-42 18H180Zm202-219-42-43 398-398H519v-60h321v321h-60v-218L382-339Z", "visibility_off": "m629-419-44-44q26-71-27-118t-115-24l-44-44q17-11 38-16t43-5q71 0 120.5 49.5T650-500q0 22-5.5 43.5T629-419Zm129 129-40-40q49-36 85.5-80.5T857-500q-50-111-150-175.5T490-740q-42 0-86 8t-69 19l-46-47q35-16 89.5-28T485-800q143 0 261.5 81.5T920-500q-26 64-67 117t-95 93Zm58 226L648-229q-35 14-79 21.5t-89 7.5q-146 0-265-81.5T40-500q20-52 55.5-101.5T182-696L56-822l42-43 757 757-39 44ZM223-654q-37 27-71.5 71T102-500q51 111 153.5 175.5T488-260q33 0 65-4t48-12l-64-64q-11 5-27 7.5t-30 2.5q-70 0-120-49t-50-121q0-15 2.5-30t7.5-27l-97-97Zm305 142Zm-116 58Z", "format_shapes": "M40-40v-213h79v-454H40v-213h213v79h454v-79h213v213h-79v454h79v213H707v-79H253v79H40Zm213-139h454v-74h74v-454h-74v-74H253v74h-74v454h74v74Zm54-127 149-392h47l150 392h-51l-40-108H403l-40 108h-56Zm110-154h126l-60-166h-7l-59 166ZM100-767h93v-93h-93v93Zm667 0h93v-93h-93v93Zm0 667h93v-93h-93v93Zm-667 0h93v-93h-93v93Zm93-667Zm574 0Zm0 574Zm-574 0Z"};
+  const ic = (n, s = 24) => `<svg viewBox="0 -960 960 960" width="${s}" height="${s}" aria-hidden="true"><path d="${IC[n] || ""}"/></svg>`;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const press = (sel) => { const b = typeof sel === "string" ? $(sel) : sel; b && !b.disabled && b.click(); };
+  const mode = (m) => press(`[data-m=${m}]`);
+  const wantM = () => native || matchMedia("(max-width: 760px)").matches;
+  const apply = () => root.classList.toggle("m", wantM());
+  apply(); matchMedia("(max-width: 760px)").addEventListener("change", apply);
+  const isHome = () => body.classList.contains("m-home") || $("#viewer").hidden;
+
+  // ---- app bar
+  const bar = document.createElement("div"); bar.id = "mbar"; bar.setAttribute("role", "toolbar");
+  body.prepend(bar);
+  function drawBar() {
+    if (isHome()) {
+      bar.innerHTML = `<span class="logo">${ic("picture_as_pdf", 22)}</span><div class="tt"><b>PaperMend</b></div><button class="mib" id="mhelp" aria-label="Help">${ic("help")}</button>`;
+      bar.querySelector("#mhelp").onclick = () => press("#help");
+      return;
+    }
+    const name = (E().fileName() || "document.pdf").replace(/-edited(?=\.pdf$)/i, ""), n = E().count();
+    bar.innerHTML = `<button class="mib" id="mback" aria-label="Back to files">${ic("arrow_back")}</button><div class="tt"><b>${esc(name)}</b><small>${n} page${n === 1 ? "" : "s"}</small></div>
+      <button class="mib" id="mundo" aria-label="Undo">${ic("undo")}</button><button class="mib" id="mredo" aria-label="Redo">${ic("redo")}</button>
+      <button class="mib" id="msave" aria-label="Save">${ic("save")}</button><button class="mib" id="mmenub" aria-label="More options">${ic("more_vert")}</button>`;
+    bar.querySelector("#mback").onclick = goHome;
+    bar.querySelector("#mundo").onclick = () => press("#undo");
+    bar.querySelector("#mredo").onclick = () => press("#redo");
+    bar.querySelector("#msave").onclick = () => press("#save");
+    bar.querySelector("#mmenub").onclick = openMenu;
+    syncBtns();
+  }
+  function syncBtns() {
+    for (const [a, b] of [["#mundo", "#undo"], ["#mredo", "#redo"], ["#msave", "#save"]]) { const x = $(a), y = $(b); x && y && (x.disabled = y.disabled); }
+  }
+  new MutationObserver(syncBtns).observe($("header"), { attributes: true, subtree: true, attributeFilter: ["disabled"] });
+  addEventListener("scroll", () => root.classList.toggle("scrolled", scrollY > 4), { passive: true });
+
+  // ---- bottom navigation
+  const nav = document.createElement("nav"); nav.id = "mnav"; nav.setAttribute("aria-label", "Tools");
+  const NAV = [["edit", "edit", "Edit"], ["markup", "draw", "Mark up"], ["forms", "dynamic_form", "Forms"], ["pages", "auto_stories", "Pages"], ["more", "apps", "More"]];
+  nav.innerHTML = NAV.map(([k, i, t]) => `<button type="button" data-n="${k}"><span class="pill">${ic(i)}</span>${t}</button>`).join("");
+  body.append(nav);
+  nav.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.n;
+    if (k === "edit") mode("edit"); else if (k === "markup") mode("draw"); else if (k === "forms") mode("forms");
+    else if (k === "pages") press("#pages"); else openMore();
+  }));
+  const pg = $("#pg");
+  function syncNav() {
+    const m = (pg.className || "").split(" ")[0];
+    const k = /^(edit|select|add|move|para)$/.test(m) ? "edit" : /^(draw|redact)$/.test(m) ? "markup" : m === "forms" ? "forms" : "more";
+    nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.n === k));
+  }
+  new MutationObserver(syncNav).observe(pg, { attributes: true, attributeFilter: ["class"] }); syncNav();
+
+  // ---- scrim, "More" sheet, overflow menu
+  const scrim = document.createElement("div"); scrim.className = "mscrim"; body.append(scrim);
+  const more = document.createElement("div"); more.id = "mmore"; more.setAttribute("role", "dialog"); more.setAttribute("aria-label", "More tools"); body.append(more);
+  const menu = document.createElement("div"); menu.id = "mmenu"; menu.setAttribute("role", "menu"); body.append(menu);
+  const closeAll = () => { scrim.classList.remove("show"); more.classList.remove("show"); menu.classList.remove("show"); };
+  scrim.onclick = closeAll;
+  const redact = () => { mode("draw"); setTimeout(() => press("#dp .rdt"), 50); };
+  const MORE = [
+    ["search", "Find & replace", () => mode("find")], ["table", "Table rows & columns", () => mode("rows")], ["image", "Pictures", () => mode("img")],
+    ["select_all", "Select several", () => mode("select")], ["visibility_off", "Redact", redact], ["comment", "Comments", () => { mode("draw"); press("#cmtb"); }],
+    ["bookmarks", "Bookmarks", () => press("#pg-bm")], ["document_scanner", "Read scanned pages", () => press("#pg-ocr")], ["font_download", "Fonts", () => window.__fonts && window.__fonts.open()],
+    ["fit_width", "Fit width", () => press("#fitw")], ["grid_on", "Grid", () => press("#gr")], ["help", "Help", () => press("#help")],
+  ];
+  more.innerHTML = '<div class="grid">' + MORE.map(([i, t], k) => `<button type="button" data-k="${k}"><span class="ico">${ic(i)}</span>${t}</button>`).join("") + "</div>";
+  more.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { closeAll(); MORE[+b.dataset.k][2](); }));
+  function openMore() { scrim.classList.add("show"); more.classList.add("show"); }
+  function openMenu() {
+    const items = [["save", "Save a copy", () => press("#save")], ...(native ? [["share", "Share", () => { press("#save"); setTimeout(() => press("#svshare"), 60); }]] : []),
+      ["print", "Print", () => press("#pg-print")], ["description", "Document details", () => press("#save")], ["info", "Help and about", () => press("#help")]];
+    menu.innerHTML = items.map(([i, t], k) => `<button type="button" role="menuitem" data-k="${k}">${ic(i)}<span>${t}</span></button>`).join("");
+    menu.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { closeAll(); items[+b.dataset.k][2](); }));
+    scrim.classList.add("show"); menu.classList.add("show");
+  }
+
+  // ---- snackbar instead of the status line
+  const snack = document.createElement("div"); snack.id = "msnack"; snack.setAttribute("role", "status"); snack.setAttribute("aria-live", "polite"); body.append(snack);
+  let st0 = "", sT = 0;
+  snack.onclick = () => snack.classList.remove("show");
+  new MutationObserver(() => {
+    const t = ($("#st").textContent || "").trim();
+    if (!t || t === st0 || /^Loading|First load/.test(t)) return; st0 = t;
+    if (!root.classList.contains("m") || isHome()) return;
+    snack.textContent = t; snack.classList.add("show"); clearTimeout(sT);
+    sT = setTimeout(() => snack.classList.remove("show"), t.length > 90 ? 6000 : 3200);
+  }).observe($("#st"), { childList: true, characterData: true, subtree: true });
+
+  // ---- page number chip while scrolling
+  const chip = document.createElement("div"); chip.id = "mpage"; body.append(chip);
+  let cT = 0;
+  addEventListener("scroll", () => { if (isHome()) return; const n = $("#pn"); chip.textContent = n ? n.textContent : ""; chip.classList.add("show"); clearTimeout(cT); cT = setTimeout(() => chip.classList.remove("show"), 1200); }, { passive: true });
+
+  // ---- keyboard: keep the text toolbar above it
+  const vv = window.visualViewport;
+  vv && vv.addEventListener("resize", () => root.style.setProperty("--kb", Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px"));
+
+  // ---- home screen with recent files
+  const empty = $("#empty"), home = document.createElement("div"); home.id = "mhome"; empty.append(home);
+  const dbp = () => new Promise((ok, no) => { const r = indexedDB.open("pdfed-recent", 1); r.onupgradeneeded = () => r.result.createObjectStore("r"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const tx = async (m, f) => { const d = await dbp(); return new Promise((ok, no) => { const t = d.transaction("r", m), q = f(t.objectStore("r")); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); };
+  const allRecent = async () => { try { return ((await tx("readonly", (s) => s.getAll())) || []).sort((a, b) => b.time - a.time); } catch { return []; } };
+  const when = (t) => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" }); };
+  async function thumb() { try { const u = E().render(0, 120), b = await (await fetch(u)).blob(); URL.revokeObjectURL(u); return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); } catch { return ""; } }
+  async function remember(name, bytes) {
+    if (!bytes || bytes.length > 60e6 || E().enc()) return;
+    try {
+      const rec = { name, time: Date.now(), pages: E().count(), thumb: await thumb(), bytes };
+      await tx("readwrite", (s) => s.put(rec, name));
+      const all = await allRecent(); let tot = 0;
+      for (const [i, r] of all.entries()) { tot += (r.bytes && r.bytes.length) || 0; if (i >= 10 || tot > 200e6) await tx("readwrite", (s) => s.delete(r.name)); }
+    } catch {}
+    drawHome();
+  }
+  let curName = null;
+  async function drawHome() {
+    const list = await allRecent(), loaded = !$("#viewer").hidden || (E().count && E().count() > 0);
+    home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more. Everything stays on this device.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button></div>`
+      + (loaded && curName ? `<div class="cont" id="mcont">${ic("edit")}<div style="flex:1;min-width:0"><b style="font-weight:500">Continue editing</b><br><small style="color:var(--m-onv)">${esc(curName)}</small></div>${ic("chevron_right")}</div>` : "")
+      + `<h3>Recent</h3>` + (list.length ? list.map((r, i) => `<div class="ri" data-i="${i}" role="button" tabindex="0"><span class="th" style="background-image:url('${r.thumb || ""}')"></span><div class="tx"><b>${esc(r.name)}</b><small>${when(r.time)} · ${r.pages || "?"} page${r.pages === 1 ? "" : "s"}</small></div><button type="button" class="x" aria-label="Remove from recent">${ic("close", 20)}</button></div>`).join("") : '<p class="none">Files you open appear here.</p>');
+    home.querySelector("#mopen").onclick = () => press("#open");
+    const c = home.querySelector("#mcont"); c && (c.onclick = leaveHome);
+    home.querySelectorAll(".ri").forEach((el) => {
+      const r = list[+el.dataset.i];
+      el.querySelector(".x").onclick = async (e) => { e.stopPropagation(); try { await tx("readwrite", (s) => s.delete(r.name)); } catch {} drawHome(); };
+      el.onclick = () => { if (!r.bytes) return; pendingName = r.name; pendingBytes = null; window.__openFile(new File([r.bytes], r.name, { type: "application/pdf" })); };
+    });
+  }
+  function goHome() { body.classList.add("m-home"); snack.classList.remove("show"); closeAll(); drawBar(); drawHome(); scrollTo(0, 0); }
+  // the editor zooms in to edit small text on a phone; go back to the earlier zoom when editing ends
+  let zBefore = null;
+  new MutationObserver(() => {
+    const open = body.classList.contains("inl-open");
+    if (open && zBefore == null) zBefore = E().zoom();
+    else if (!open && zBefore != null) { const z = zBefore; zBefore = null; root.classList.contains("m") && Math.abs(E().zoom() - z) > 0.01 && setTimeout(() => E().zoom(z), 350); }
+  }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  function leaveHome() { body.classList.remove("m-home"); drawBar(); }
+  window.__mBack = () => {
+    if (!root.classList.contains("m")) return false;
+    if (scrim.classList.contains("show")) { closeAll(); return true; }
+    if (!isHome()) { goHome(); return true; }
+    return false;
+  };
+  // remember files when they're opened, and again when they're saved
+  let pendingName = null, pendingBytes = null;
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "file" || !e.target.files.length) return;
+    const fs = [...e.target.files]; pendingName = fs.length > 1 ? "combined.pdf" : fs[0].name;
+    pendingBytes = fs.length > 1 ? null : fs[0].arrayBuffer().then((b) => new Uint8Array(b));
+    body.classList.remove("m-home");
+  }, true);
+  let lastVerName = "";
+  const prevShow = window.__onShow;
+  window.__onShow = (...a) => {
+    prevShow && prevShow(...a);
+    const fn = E().fileName();
+    if (fn !== lastVerName) {
+      lastVerName = fn;
+      if (pendingName) {
+        const nm = pendingName, pb = pendingBytes; pendingName = null; pendingBytes = null; curName = nm;
+        setTimeout(async () => { remember(nm, pb ? await pb : E().snap()); root.classList.contains("m") && press("#fitw"); }, 700);
+      }
+      body.classList.remove("m-home");
+    }
+    isHome() || drawBar();
+  };
+  new MutationObserver(() => { const t = $("#st").textContent || ""; if (/^Saved /.test(t) && curName) remember(curName, E().snap()); }).observe($("#st"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => { drawBar(); isHome() && drawHome(); }).observe($("#viewer"), { attributes: true, attributeFilter: ["hidden"] });
+  $("#viewer").hidden && body.classList.add("m-home");
+  drawBar(); drawHome();
 })();

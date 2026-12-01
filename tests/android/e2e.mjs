@@ -49,12 +49,25 @@ await step("app info", async () => ({
   model: device.model(),
 }));
 
+await step("home screen on first start", async () => {
+  await sh("am start -W -n com.papermend.app/.MainActivity");
+  await attach();
+  await page.waitForFunction(() => document.querySelector("#mhome") && document.querySelector("#mhome").getClientRects().length > 0, null, { timeout: 90000 });
+  return { phoneLayout: await page.evaluate(() => document.documentElement.classList.contains("m")) };
+});
+
 await step("open a PDF with 'Open with'", async () => {
   const t = Date.now();
   await sh(`am start -a android.intent.action.VIEW -d ${URI("test-suite.pdf")} -t application/pdf -n com.papermend.app/.MainActivity`);
-  await attach();
   await page.waitForFunction(() => window.__ed && window.__ed.count && window.__ed.count() > 0, null, { timeout: 120000 });
   return { pages: await page.evaluate(() => __ed.count()), seconds: (Date.now() - t) / 1000, status: await st() };
+});
+
+await step("bottom bar and More sheet", async () => {
+  await page.click("#mnav [data-n=markup]"); await sleep(600); await shot("mark up tools");
+  await page.click("#mnav [data-n=more]"); await sleep(600); await shot("more sheet");
+  await page.click(".mscrim"); await page.click("#mnav [data-n=edit]");
+  return { mode: await page.evaluate(() => document.querySelector("#pg").className.split(" ")[0]) };
 });
 
 await step("built-in fonts loaded", async () => {
