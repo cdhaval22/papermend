@@ -5,7 +5,7 @@ import fs from "fs";
 
 const out = process.argv[2] || "test-out";
 const results = [];
-const URI = (f) => `content://com.papermend.app.fileprovider/my_images/Android/data/com.papermend.app/files/${f}`;
+const URI = (f) => `content://com.papermend.app.fileprovider/my_cache_images/testfiles/${f}`;
 const [device] = await android.devices();
 if (!device) { fs.writeFileSync(`${out}/summary.md`, "No Android device found\n"); process.exit(1); }
 device.setDefaultTimeout(60000);

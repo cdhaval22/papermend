@@ -18,10 +18,13 @@ adb install -r -g "$ROOT/apk/app-debug.apk" > "$OUT/install.txt" 2>&1
 adb shell am start -W -n com.papermend.app/.MainActivity
 sleep 10
 adb shell am force-stop com.papermend.app
-D=/sdcard/Android/data/com.papermend.app/files
-adb shell mkdir -p "$D"
-for f in "$ROOT"/tests/android/files/*.pdf; do adb push "$f" "$D/"; done
-adb shell ls -l "$D"
+# test PDFs go into the app's cache (the debug app allows run-as); the test then opens them through
+# the app's own FileProvider, the same kind of content:// link other apps send
+for f in "$ROOT"/tests/android/files/*.pdf; do
+  b=$(basename "$f"); adb push "$f" "/data/local/tmp/$b"; adb shell chmod 644 "/data/local/tmp/$b"
+  adb shell run-as com.papermend.app sh -c "'mkdir -p cache/testfiles && cp /data/local/tmp/$b cache/testfiles/$b'"
+done
+adb shell run-as com.papermend.app ls -l cache/testfiles
 adb logcat -c
 (cd "$ROOT/tests/android" && timeout 1500 node e2e.mjs "$OUT")
 echo "e2e exit code $?" >> "$OUT/install.txt"
