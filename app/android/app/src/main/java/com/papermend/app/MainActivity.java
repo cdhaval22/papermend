@@ -65,6 +65,9 @@ public class MainActivity extends BridgeActivity {
                     JSObject f = new JSObject();
                     f.put("path", out.getAbsolutePath());
                     f.put("name", name);
+                    String type = null;
+                    try { type = getContentResolver().getType(uri); } catch (Exception ignored) {}
+                    if (type != null) f.put("mime", type);
                     PaperMendPlugin.addIncoming(f);
                 } catch (Exception e) {
                     JSObject f = new JSObject();
@@ -83,8 +86,14 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
         }
         if (name == null) name = uri.getLastPathSegment();
-        if (name == null || name.isEmpty()) name = "document.pdf";
-        if (!name.toLowerCase().endsWith(".pdf")) name = name + ".pdf";
+        String type = null;
+        try { type = getContentResolver().getType(uri); } catch (Exception ignored) {}
+        boolean image = type != null && type.startsWith("image/");
+        if (name == null || name.isEmpty()) name = image ? "picture" : "document.pdf";
+        // keep pictures' own extension; anything else is opened as a PDF
+        if (image) {
+            if (!name.matches("(?i).*\\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$")) name = name + "." + type.substring(6).replace("jpeg", "jpg");
+        } else if (!name.toLowerCase().endsWith(".pdf")) name = name + ".pdf";
         return name;
     }
 }

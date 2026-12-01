@@ -20,7 +20,7 @@ sleep 10
 adb shell am force-stop com.papermend.app
 # test PDFs go into the app's cache (the debug app allows run-as); the test then opens them through
 # the app's own FileProvider, the same kind of content:// link other apps send
-for f in "$ROOT"/tests/android/files/*.pdf; do
+for f in "$ROOT"/tests/android/files/*.pdf "$ROOT"/tests/android/files/*.jpg; do
   b=$(basename "$f"); adb push "$f" "/data/local/tmp/$b"; adb shell chmod 644 "/data/local/tmp/$b"
   adb shell run-as com.papermend.app sh -c "'mkdir -p cache/testfiles && cp /data/local/tmp/$b cache/testfiles/$b'"
 done

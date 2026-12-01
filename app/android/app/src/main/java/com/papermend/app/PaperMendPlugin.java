@@ -1,10 +1,14 @@
 package com.papermend.app;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.print.PageRange;
@@ -98,6 +102,49 @@ public class PaperMendPlugin extends Plugin {
                 call.resolve(r);
             } catch (Exception e) {
                 call.reject("Couldn't save: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /** Copies a prepared picture (path) into the phone's gallery: Pictures/PaperMend. Android 10 and newer. */
+    @PluginMethod
+    public void saveImage(PluginCall call) {
+        String path = call.getString("path");
+        String name = call.getString("name", "page.jpg");
+        String mime = call.getString("mime", "image/jpeg");
+        if (path == null) {
+            call.reject("No picture to save");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            call.reject("Not available on this Android version");
+            return;
+        }
+        new Thread(() -> {
+            File src = new File(path);
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                v.put(MediaStore.Images.Media.MIME_TYPE, mime);
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PaperMend");
+                v.put(MediaStore.Images.Media.IS_PENDING, 1);
+                android.content.ContentResolver cr = getContext().getContentResolver();
+                Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new Exception("the gallery refused the picture");
+                try (InputStream in = new FileInputStream(src); OutputStream out = cr.openOutputStream(uri)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                v.clear();
+                v.put(MediaStore.Images.Media.IS_PENDING, 0);
+                cr.update(uri, v, null, null);
+                src.delete();
+                JSObject r = new JSObject();
+                r.put("uri", uri.toString());
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Couldn't save the picture: " + e.getMessage());
             }
         }).start();
     }

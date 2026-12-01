@@ -168,6 +168,52 @@ await step("OCR a scanned page in German", async () => {
   return { status: s, find: await page.textContent("#fc") };
 });
 
+await step("share a photo into the app: it becomes a PDF", async () => {
+  await page.evaluate(() => window.__mBack && window.__mBack());
+  await sh(`am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM ${URI("photo.jpg")} -n com.papermend.app/.MainActivity`);
+  await page.waitForSelector("#imgopt [data-ok]", { timeout: 60000 }); await shot("picture options");
+  await page.click("#imgopt [data-ok]");
+  await page.waitForFunction(() => /^photo/.test(window.__ed.fileName()) && window.__ed.count() === 1, null, { timeout: 60000 });
+  const b = await page.evaluate(() => __ed.bounds(0));
+  return { file: await page.evaluate(() => __ed.fileName()), page: b.map(Math.round) };
+});
+
+await step("camera scanner", async () => {
+  await page.evaluate(() => __scan.open());
+  await page.waitForFunction(() => { const v = document.querySelector("#scan video"), f = document.querySelector("#scan .fail"); return (v && v.videoWidth > 0) || (f && !f.hidden); }, null, { timeout: 30000 });
+  await sleep(2500); await shot("scanner camera");
+  const cam = await page.evaluate(() => { const v = document.querySelector("#scan video"); return v.videoWidth ? v.videoWidth + "x" + v.videoHeight : "no camera: " + document.querySelector("#scan .why").textContent; });
+  if (!/^\d/.test(cam)) { await page.evaluate(() => __scan.close()); return { camera: cam, note: "this emulator has no camera; the fallback screen showed" }; }
+  await page.click("#scan [data-a=shoot]");
+  await page.waitForFunction(() => __scan.stage() === "crop", null, { timeout: 30000 }); await shot("scanner corners");
+  await page.click("#scan [data-a=cropOk]");
+  await page.waitForFunction(() => __scan.stage() === "fx" && document.querySelector("#scan .busy").hidden, null, { timeout: 60000 }); await shot("scanner look");
+  await page.click("#scan [data-a=keep]"); await sleep(500);
+  await page.click("#scan [data-a=save]");
+  await page.waitForFunction(() => /^Scan /.test(window.__ed.fileName()), null, { timeout: 60000 });
+  return { camera: cam, file: await page.evaluate(() => __ed.fileName()), pages: await page.evaluate(() => __ed.count()) };
+});
+
+await step("save a page as a picture in the gallery", async () => {
+  await page.evaluate(() => __exportImages());
+  await page.waitForSelector("#expimg [data-ok]"); await shot("pictures dialog");
+  await page.click("#expimg [data-ok]");
+  await page.waitForFunction(() => /^Saved \d+ picture|Saved .*\.(jpg|zip)|failed|Couldn't/.test(document.querySelector("#st").textContent), null, { timeout: 60000 });
+  const s = await st();
+  const q = await sh("content query --uri content://media/external/images/media --projection _display_name:relative_path");
+  if (!/^Saved \d+ picture/.test(s) || !/page1\.jpg/.test(q)) throw new Error(s + " | " + q.slice(-300));
+  return { status: s, gallery: (q.match(/_display_name=[^,]*page1\.jpg, relative_path=[^\n]*/) || [""])[0] };
+});
+
+await step("night mode from the menu", async () => {
+  await page.click("#mmenub"); await sleep(400);
+  await page.click("#mmenu button:has-text('Night mode')"); await sleep(800); await shot("night mode");
+  const on = await page.evaluate(() => document.documentElement.classList.contains("night"));
+  await page.evaluate(() => __night(false));
+  if (!on) throw new Error("night mode didn't turn on");
+  return { on };
+});
+
 await step("print opens Android's print screen", async () => {
   await page.evaluate(() => document.querySelector("#pg-print").click());
   await sleep(6000);

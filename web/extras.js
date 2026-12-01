@@ -8,7 +8,7 @@ hp.innerHTML=`<div class="sgb"><p style="font-size:16px">How to use this editor<
 <h3>Fonts</h3><ul><li>When the PDF's own font can't be reused (new letters, or bold/italic changed), the editor picks the closest font: free look-alikes are built in for Calibri, Cambria, Arial, Arial Narrow, Times New Roman, Courier New, Georgia, Verdana, Garamond and Comic Sans, plus about 30 popular fonts (Roboto, Open Sans, Lato, Montserrat…). Aptos uses Roboto and Segoe UI uses Noto Sans, the closest free matches.</li><li>Other Google Fonts (about 1,900) are downloaded automatically when a PDF uses them, or pick any from the font menu: <b>More fonts…</b>. Downloads are remembered in this browser.</li><li><b>Add a font file…</b> (.ttf or .otf) to use your own fonts; on desktop Chrome or Edge, <b>Fonts on this computer…</b> can use installed fonts.</li></ul>
 <h3>Layout</h3><ul><li><b>Select</b> (in Edit): drag a box or Shift+click to pick several lines or images, then move, align, space evenly, copy, duplicate or delete them. Arrow keys nudge them 1 pt (Shift: 10 pt).</li><li><b>Table</b>: click a row to add, duplicate, move or delete it; add a column left or right of the one you clicked, delete it, or merge the cell with the next one.</li><li><b>Images</b>: add a new picture, or pick any picture (including full-page backgrounds) to move, resize, rotate, flip, crop, fade, replace or delete it.</li></ul>
 <h3>Mark up and forms</h3><ul><li><b>Mark up</b>: highlight, draw, shapes, notes, tick and cross stamps (they snap into checkboxes), date, text stamp, signature (draw, type or upload a picture), stamps (Approved, Draft, Paid… or your own text).</li><li><b>Select / move</b> (in Mark up): tap a mark, drag it to move, drag its corner to resize (Shift keeps the shape); double-click a note to change its text.</li><li><b>Comments</b> (in Mark up): every note and mark in the file, page by page; tap one to go to it, edit or delete it.</li><li><b>Whiteout</b>: cover something with white or the background colour (the text underneath stays in the file; use Redact to remove it).</li><li><b>Link</b>: drag over text, then enter a web address, an email or a page number. Click a blue box to change or remove a link.</li><li><b>Forms</b>: fill in form fields, or add text fields, checkboxes, dropdowns, lists and radio buttons (drag one box per option). <b>Detect fields</b> turns blank lines and boxes of a flat form into fields; <b>Field options</b> sets a field's name, text size, required and read-only.</li><li><b>Redact</b> (in Mark up): drag a box to remove everything under it for good.</li></ul>
-<h3>Pages and saving</h3><ul><li><b>Pages</b>: thumbnails, rotate, delete, reorder, duplicate, insert PDFs, extract, <b>split</b> into several files (one .zip), <b>page size</b> (A4, Letter…), <b>bookmarks</b>, print, <b>OCR scanned pages</b> in 14 languages, watermark, page numbers, crop.</li><li>Open or drop several PDFs at once to combine them.</li><li><b>Save</b>: file name, title, author, subject, keywords, optimise, flatten, and password protection (choose "No password" to remove a password).</li></ul>
+<h3>Pages and saving</h3><ul><li><b>Pages</b>: thumbnails, rotate, delete, reorder, duplicate, insert PDFs, extract, <b>split</b> into several files (one .zip), <b>page size</b> (A4, Letter…), <b>bookmarks</b>, print, <b>OCR scanned pages</b> in 14 languages, watermark, page numbers, crop.</li><li>Open or drop several PDFs at once to combine them.</li><li><b>Scan</b> paper with the camera: the page edges are found and straightened, with Auto, Grayscale or Black &amp; white looks, and OCR if you want the text. <b>Pictures to PDF</b>: open or share photos and screenshots to make a PDF, or insert them into one from Pages. <b>Save as pictures</b> (Pages): pages as JPG or PNG.</li><li><b>Night mode</b> (menu) darkens pages for reading without changing the file. Files reopen on the page you were reading.</li><li><b>Save</b>: file name, title, author, subject, keywords, optimise, flatten, and password protection (choose "No password" to remove a password).</li></ul>
 <h3>Tips</h3><ul><li>All pages scroll in one view; the thumbnails on the left (desktop) jump to a page or reorder pages by dragging. Zoom with + / −, Fit width, Fit page, Ctrl+scroll or pinch.</li><li>Drop a PDF anywhere to open it. Your work is saved as a draft in this browser and offered back next time (not for password-protected files).</li><li>In Edit, drag a box on empty space or Shift+click to select several items.</li><li>Undo and Redo cover every change.</li><li>Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save, Ctrl+C / X / V copy, cut and paste, Ctrl+D duplicate, Ctrl+A select everything, arrow keys nudge, Esc closes a panel, ? opens this help.</li><li>Your files stay on your device.</li></ul>
 <p class="ft">PaperMend · powered by MuPDF (AGPL-3.0) and Tesseract OCR (Apache-2.0); fonts under the SIL Open Font License and similar free licences. This app is free software under the AGPL-3.0: <a id="srclink" href="https://github.com/cdhaval22/papermend" target="_blank" rel="noopener">source code</a>.</p>
 <div class="acts" style="margin-top:12px"><button id="hpx" class="p">Close</button></div></div>`;
@@ -1450,7 +1450,8 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     }
     return { uri, file: decodeURIComponent(uri.replace(/^file:\/\//, "")) };
   }
-  const mimeOf = (n) => (/\.zip$/i.test(n) ? "application/zip" : /\.png$/i.test(n) ? "image/png" : "application/pdf");
+  const mimeOf = (n) => (/\.zip$/i.test(n) ? "application/zip" : /\.png$/i.test(n) ? "image/png" : /\.jpe?g$/i.test(n) ? "image/jpeg" : "application/pdf");
+  window.__native = { toCache, PM, SH, FS };
   let shareNext = false;
   // the editor saves through window.claude.use("downloads"): give it an Android version
   window.claude = window.claude || {};
@@ -1478,7 +1479,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     const files = [];
     for (const f of (r && r.files) || []) {
       if (f.error) { st(f.error); continue; }
-      try { const b = await (await fetch(C.convertFileSrc("file://" + f.path))).arrayBuffer(); files.push(new File([b], f.name, { type: "application/pdf" })); FS.deleteFile({ path: f.path }).catch(() => {}); } catch (e) { st("Couldn't open " + f.name); }
+      try { const b = await (await fetch(C.convertFileSrc("file://" + f.path))).arrayBuffer(); files.push(new File([b], f.name, { type: f.mime || (/\.pdf$/i.test(f.name) ? "application/pdf" : "") })); FS.deleteFile({ path: f.path }).catch(() => {}); } catch (e) { st("Couldn't open " + f.name); }
     }
     if (!files.length) return;
     const go = () => { const inp = $("#file"); if (!inp || inp.disabled || !window.__openFile) return setTimeout(go, 200); window.__openFile(files.length > 1 ? files : files[0]); };
@@ -1486,7 +1487,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   }
   PM.addListener("incoming", incoming); incoming();
   // Android back button: close whatever is open, otherwise leave the app
-  const OPEN = ["#inl", "#fpk", ".pop3", ".modal3", "#cm", "#hp", "#sg", "#svp", "#pgs", "#ocp", "#rs", "#cs", "#xp", "#fm", "#sheet", "#restore", "#rdp"];
+  const OPEN = ["#scan", "#imgopt", "#expimg", "#inl", "#fpk", ".pop3", ".modal3", "#cm", "#hp", "#sg", "#svp", "#pgs", "#ocp", "#rs", "#cs", "#xp", "#fm", "#sheet", "#restore", "#rdp"];
   const visible = () => OPEN.flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => !e.hidden && e.getClientRects().length > 0).length;
   APP.addListener("backButton", () => {
     const panelOpen = OPEN.some((sel) => [...document.querySelectorAll(sel)].some((e) => !e.hidden && e.getClientRects().length > 0));
@@ -1508,7 +1509,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   if (!E() || !E().snap || !window.__openFile || !document.querySelector("#tbar")) return setTimeout(mobileUI, 100);
   const $ = (s) => document.querySelector(s), root = document.documentElement, body = document.body;
   const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  const IC = {"arrow_back": "m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z", "undo": "M259-200v-60h310q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l114 114-42 42-186-186 186-186 42 42-114 114h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H259Z", "redo": "M392-200q-95 0-163.5-64T160-422q0-94 68.5-158T392-644h294L572-758l42-42 186 186-186 186-42-42 114-114H391q-70 0-120.5 46.5T220-422q0 69 50.5 115.5T391-260h310v60H392Z", "more_vert": "M479.86-160Q460-160 446-174.14t-14-34Q432-228 446.14-242t34-14Q500-256 514-241.86t14 34Q528-188 513.86-174t-34 14Zm0-272Q460-432 446-446.14t-14-34Q432-500 446.14-514t34-14Q500-528 514-513.86t14 34Q528-460 513.86-446t-34 14Zm0-272Q460-704 446-718.14t-14-34Q432-772 446.14-786t34-14Q500-800 514-785.86t14 34Q528-732 513.86-718t-34 14Z", "edit": "M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z", "draw": "M160-120v-128l571-571q11-11 22.5-16t24.5-5q12 0 23.5 5t22.5 16l35 35q11 10 16 21.5t5 24.5q0 12-5 24t-16 23L288-120H160Zm60-60h44l446-446-22-22-22-22-446 446v44Zm601-557-44-44 44 44Zm-133 89-22-22 44 44-22-22ZM560-120q78 0 139-36.5T760-260q0-40-29.5-73.5T638-386l-47 47q50 12 79.5 34t29.5 45q0 32-40.5 56T560-180q-12 0-21 8.5t-9 21.5q0 12 9 21t21 9ZM240-414l48-48q-54-13-81-27.5T180-520q0-16 21.5-30.5T290-590q83-31 111.5-59.5T430-719q0-56-41-88.5T280-840q-42 0-76 14.5T153-789q-8 9-7.5 21t11.5 20q10 8 22.5 6.5T200-751q15-15 34-22t46-7q46 0 68 18t22 43q0 20-19 35t-85 39q-94 34-120 62t-26 63q0 32 28 62t92 44Z", "dynamic_form": "M140-510q-24.75 0-42.37-17.63Q80-545.25 80-570v-170q0-24.75 17.63-42.38Q115.25-800 140-800h400v290H140Zm0-60h340v-170H140v170Zm0 410q-24.75 0-42.37-17.63Q80-195.25 80-220v-170q0-24.75 17.63-42.38Q115.25-450 140-450h480v290H140Zm0-60h420v-170H140v170Zm540 60v-350h-80v-290h280l-80 220h80L680-160ZM195-275h60v-60h-60v60Zm0-350h60v-60h-60v60Zm-55 55v-170 170Zm0 350v-170 170Z", "auto_stories": "M480-160q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740v506q51-33 107-49.5T700-300q36 0 78.5 7t81.5 29v-505q9.89 3.75 19.44 7.87Q889-757 898-752q10 6 16 15.68 6 9.67 6 20.32v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59Zm60-167v-353l260-260v387L540-327Zm-120 63v-439q-34-19-79-28t-81-9q-47 0-87.5 10T100-704.47V-264q35-17 75.5-26.5t85-9.5q44.5 0 84.5 9.5t75 26.5Zm0 0v-439 439Z", "apps": "M179-179q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-433q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-687q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Z", "folder_open": "M140-160q-23 0-41.5-18.5T80-220v-520q0-23 18.5-41.5T140-800h281l60 60h339q23 0 41.5 18.5T880-680H455l-60-60H140v520l102-400h698L833-206q-6 24-22 35t-41 11H140Zm63-60h572l84-340H287l-84 340Zm0 0 84-340-84 340Zm-63-460v-60 60Z", "history": "M477-120q-149 0-253-105.5T120-481h60q0 125 86 213t211 88q127 0 215-89t88-216q0-124-89-209.5T477-780q-68 0-127.5 31T246-667h105v60H142v-208h60v106q52-61 123.5-96T477-840q75 0 141 28t115.5 76.5Q783-687 811.5-622T840-482q0 75-28.5 141t-78 115Q684-177 618-148.5T477-120Zm128-197L451-469v-214h60v189l137 134-43 43Z", "picture_as_pdf": "M331-431h37v-83h48q15.73 0 26.36-10.64Q453-535.28 453-551v-48q0-15.72-10.64-26.36Q431.73-636 416-636h-85v205Zm37-120v-48h48v48h-48Zm129 120h84q15 0 26-10.64 11-10.63 11-26.36v-131q0-15.72-11-26.36Q596-636 581-636h-84v205Zm37-37v-131h47v131h-47Zm133 37h37v-83h50v-37h-50v-48h50v-37h-87v205ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z", "search": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389Z", "table": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm270-250H180v190h270v-190Zm60 0v190h270v-190H510Zm-60-60v-190H180v190h270Zm60 0h270v-190H510v190ZM180-680h600v-100H180v100Z", "image": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm56-97h489L578-473 446-302l-93-127-117 152Zm-56 97v-600 600Z", "save": "M840-683v503q0 24-18 42t-42 18H180q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h503l157 157Zm-60 27L656-780H180v600h600v-476ZM553.5-275.26q30.5-30.27 30.5-73.5 0-43.24-30.26-73.74-30.27-30.5-73.5-30.5-43.24 0-73.74 30.26-30.5 30.27-30.5 73.5 0 43.24 30.26 73.74 30.27 30.5 73.5 30.5 43.24 0 73.74-30.26ZM233-584h358v-143H233v143Zm-53-72v476-600 124Z", "share": "M686-80q-47.5 0-80.75-33.25T572-194q0-8 5-34L278-403q-16.28 17.34-37.64 27.17Q219-366 194-366q-47.5 0-80.75-33T80-480q0-48 33.25-81T194-594q24 0 45 9.3 21 9.29 37 25.7l301-173q-2-8-3.5-16.5T572-766q0-47.5 33.25-80.75T686-880q47.5 0 80.75 33.25T800-766q0 47.5-33.25 80.75T686-652q-23.27 0-43.64-9Q622-670 606-685L302-516q3 8 4.5 17.5t1.5 18q0 8.5-1 16t-3 15.5l303 173q16-15 36.09-23.5 20.1-8.5 43.07-8.5Q734-308 767-274.75T800-194q0 47.5-33.25 80.75T686-80Zm.04-60q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5Zm-492-286q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5ZM724.5-727.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM686-194ZM194-480Zm492-286Z", "print": "M658-648v-132H302v132h-60v-192h476v192h-60Zm-518 60h680-680Zm599 95q12 0 21-9t9-21q0-12-9-21t-21-9q-12 0-21 9t-9 21q0 12 9 21t21 9Zm-81 313v-192H302v192h356Zm60 60H242v-176H80v-246q0-45.05 30.5-75.53Q141-648 186-648h588q45.05 0 75.53 30.47Q880-587.05 880-542v246H718v176Zm102-236v-186.21Q820-562 806.78-575q-13.23-13-32.78-13H186q-19.55 0-32.77 13.22Q140-561.55 140-542v186h102v-76h476v76h102Z", "help": "M511-258q11-11 11-27t-11-27q-11-11-27-11t-27 11q-11 11-11 27t11 27q11 11 27 11t27-11Zm-62-135h59q0-26 6.5-47.5T555-490q31-26 44-51t13-55q0-53-34.5-85T486-713q-49 0-86.5 24.5T345-621l53 20q11-28 33-43.5t52-15.5q34 0 55 18.5t21 47.5q0 22-13 41.5T508-512q-30 26-44.5 51.5T449-393Zm31 313q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z", "close": "m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z", "check": "M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z", "delete": "M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-41v-60h188v-30h264v30h188v60h-41v570q0 24-18 42t-42 18H261Zm438-630H261v570h438v-570ZM367-266h60v-399h-60v399Zm166 0h60v-399h-60v399ZM261-750v570-570Z", "add": "M450-450H200v-60h250v-250h60v250h250v60H510v250h-60v-250Z", "text_fields": "M290-160v-540H80v-100h520v100H390v540H290Zm360 0v-340H520v-100h360v100H750v340H650Z", "select_all": "M285-285v-390h390v390H285Zm60-60h270v-270H345v270ZM180-180v60q-24.75 0-42.37-17.63Q120-155.25 120-180h60Zm-60-105v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm60-165h-60q0-24.75 17.63-42.38Q155.25-840 180-840v60Zm105 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60q0 25-17.62 42.5Q804.75-120 780-120Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60q24.75 0 42.38 17.62Q840-804.75 840-780h-60Z", "link": "M450-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h170v60H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h170v60ZM325-450v-60h310v60H325Zm185 170v-60h170q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H510v-60h170q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H510Z", "bookmarks": "M160-80v-581q0-24.75 17.63-42.38Q195.25-721 220-721h360q24.75 0 42.38 17.62Q640-685.75 640-661v581L400-199 160-80Zm60-97 180-89 180 89v-484H220v484Zm520-62v-582H284v-60h456q24.75 0 42.38 17.62Q800-845.75 800-821v582h-60ZM220-661h360-360Z", "comment": "M240-400h480v-60H240v60Zm0-130h480v-60H240v60Zm0-130h480v-60H240v60ZM880-80 720-240H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v740ZM140-300h606l74 80v-600H140v520Zm0 0v-520 520Z", "document_scanner": "M80-745v-175h175v60H140v115H80Zm740 0v-115H705v-60h175v175h-60ZM80-40v-175h60v115h115v60H80Zm625 0v-60h115v-115h60v175H705ZM260-220h440v-520H260v520Zm0 60q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h440q24 0 42 18t18 42v520q0 24-18 42t-42 18H260Zm110-410h220v-60H370v60Zm0 120h220v-60H370v60Zm0 120h220v-60H370v60ZM260-220v-520 520Z", "chevron_right": "M530-481 332-679l43-43 241 241-241 241-43-43 198-198Z", "info": "M453-280h60v-240h-60v240Zm50.5-323.2q9.5-9.2 9.5-22.8 0-14.45-9.48-24.22-9.48-9.78-23.5-9.78t-23.52 9.78Q447-640.45 447-626q0 13.6 9.48 22.8 9.48 9.2 23.5 9.2t23.52-9.2ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z", "grid_on": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-400h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-620h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160Z", "download": "M480-313 287-506l43-43 120 120v-371h60v371l120-120 43 43-193 193ZM220-160q-24 0-42-18t-18-42v-143h60v143h520v-143h60v143q0 24-18 42t-42 18H220Z", "tune": "M427-120v-225h60v83h353v60H487v82h-60Zm-307-82v-60h247v60H120Zm187-166v-82H120v-60h187v-84h60v226h-60Zm120-82v-60h413v60H427Zm166-165v-225h60v82h187v60H653v83h-60Zm-473-83v-60h413v60H120Z", "font_download": "M264-240h67l45-124h209l45 124h66L512-720h-65L264-240Zm133-179 82-230h2l82 230H397ZM140-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h680q24 0 42 18t18 42v680q0 24-18 42t-42 18H140Zm1-60h680v-680H141v680Zm0-680v680-680Z", "description": "M319-250h322v-60H319v60Zm0-170h322v-60H319v60ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h361l219 219v521q0 24-18 42t-42 18H220Zm331-554v-186H220v680h520v-494H551ZM220-820v186-186 680-680Z", "fit_width": "M120-120v-720h60v720h-60Zm660 0v-720h60v720h-60ZM285-450v-60h60v60h-60Zm165 0v-60h60v60h-60Zm165 0v-60h60v60h-60Z", "zoom_in": "M796-121 533-384q-30 26-69.96 40.5Q423.08-329 378-329q-108.16 0-183.08-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l264 262-44 44ZM377-389q81.25 0 138.13-57.5Q572-504 572-585t-56.87-138.5Q458.25-781 377-781q-82.08 0-139.54 57.5Q180-666 180-585t57.46 138.5Q294.92-389 377-389Zm-31-85v-82h-82v-60h82v-81h60v81h81v60h-81v82h-60Z", "zoom_out": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389ZM275-556v-60h201v60H275Z", "open_in_new": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h279v60H180v600h600v-279h60v279q0 24-18 42t-42 18H180Zm202-219-42-43 398-398H519v-60h321v321h-60v-218L382-339Z", "visibility_off": "m629-419-44-44q26-71-27-118t-115-24l-44-44q17-11 38-16t43-5q71 0 120.5 49.5T650-500q0 22-5.5 43.5T629-419Zm129 129-40-40q49-36 85.5-80.5T857-500q-50-111-150-175.5T490-740q-42 0-86 8t-69 19l-46-47q35-16 89.5-28T485-800q143 0 261.5 81.5T920-500q-26 64-67 117t-95 93Zm58 226L648-229q-35 14-79 21.5t-89 7.5q-146 0-265-81.5T40-500q20-52 55.5-101.5T182-696L56-822l42-43 757 757-39 44ZM223-654q-37 27-71.5 71T102-500q51 111 153.5 175.5T488-260q33 0 65-4t48-12l-64-64q-11 5-27 7.5t-30 2.5q-70 0-120-49t-50-121q0-15 2.5-30t7.5-27l-97-97Zm305 142Zm-116 58Z", "format_shapes": "M40-40v-213h79v-454H40v-213h213v79h454v-79h213v213h-79v454h79v213H707v-79H253v79H40Zm213-139h454v-74h74v-454h-74v-74H253v74h-74v454h74v74Zm54-127 149-392h47l150 392h-51l-40-108H403l-40 108h-56Zm110-154h126l-60-166h-7l-59 166ZM100-767h93v-93h-93v93Zm667 0h93v-93h-93v93Zm0 667h93v-93h-93v93Zm-667 0h93v-93h-93v93Zm93-667Zm574 0Zm0 574Zm-574 0Z"};
+  const IC = {"arrow_back": "m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z", "undo": "M259-200v-60h310q70 0 120.5-46.5T740-422q0-69-50.5-115.5T569-584H274l114 114-42 42-186-186 186-186 42 42-114 114h294q95 0 163.5 64T800-422q0 94-68.5 158T568-200H259Z", "redo": "M392-200q-95 0-163.5-64T160-422q0-94 68.5-158T392-644h294L572-758l42-42 186 186-186 186-42-42 114-114H391q-70 0-120.5 46.5T220-422q0 69 50.5 115.5T391-260h310v60H392Z", "more_vert": "M479.86-160Q460-160 446-174.14t-14-34Q432-228 446.14-242t34-14Q500-256 514-241.86t14 34Q528-188 513.86-174t-34 14Zm0-272Q460-432 446-446.14t-14-34Q432-500 446.14-514t34-14Q500-528 514-513.86t14 34Q528-460 513.86-446t-34 14Zm0-272Q460-704 446-718.14t-14-34Q432-772 446.14-786t34-14Q500-800 514-785.86t14 34Q528-732 513.86-718t-34 14Z", "edit": "M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z", "draw": "M160-120v-128l571-571q11-11 22.5-16t24.5-5q12 0 23.5 5t22.5 16l35 35q11 10 16 21.5t5 24.5q0 12-5 24t-16 23L288-120H160Zm60-60h44l446-446-22-22-22-22-446 446v44Zm601-557-44-44 44 44Zm-133 89-22-22 44 44-22-22ZM560-120q78 0 139-36.5T760-260q0-40-29.5-73.5T638-386l-47 47q50 12 79.5 34t29.5 45q0 32-40.5 56T560-180q-12 0-21 8.5t-9 21.5q0 12 9 21t21 9ZM240-414l48-48q-54-13-81-27.5T180-520q0-16 21.5-30.5T290-590q83-31 111.5-59.5T430-719q0-56-41-88.5T280-840q-42 0-76 14.5T153-789q-8 9-7.5 21t11.5 20q10 8 22.5 6.5T200-751q15-15 34-22t46-7q46 0 68 18t22 43q0 20-19 35t-85 39q-94 34-120 62t-26 63q0 32 28 62t92 44Z", "dynamic_form": "M140-510q-24.75 0-42.37-17.63Q80-545.25 80-570v-170q0-24.75 17.63-42.38Q115.25-800 140-800h400v290H140Zm0-60h340v-170H140v170Zm0 410q-24.75 0-42.37-17.63Q80-195.25 80-220v-170q0-24.75 17.63-42.38Q115.25-450 140-450h480v290H140Zm0-60h420v-170H140v170Zm540 60v-350h-80v-290h280l-80 220h80L680-160ZM195-275h60v-60h-60v60Zm0-350h60v-60h-60v60Zm-55 55v-170 170Zm0 350v-170 170Z", "auto_stories": "M480-160q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740v506q51-33 107-49.5T700-300q36 0 78.5 7t81.5 29v-505q9.89 3.75 19.44 7.87Q889-757 898-752q10 6 16 15.68 6 9.67 6 20.32v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59Zm60-167v-353l260-260v387L540-327Zm-120 63v-439q-34-19-79-28t-81-9q-47 0-87.5 10T100-704.47V-264q35-17 75.5-26.5t85-9.5q44.5 0 84.5 9.5t75 26.5Zm0 0v-439 439Z", "apps": "M179-179q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-433q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19ZM179-687q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Zm254 0q-19-19-19-47t19-47q19-19 47-19t47 19q19 19 19 47t-19 47q-19 19-47 19t-47-19Z", "folder_open": "M140-160q-23 0-41.5-18.5T80-220v-520q0-23 18.5-41.5T140-800h281l60 60h339q23 0 41.5 18.5T880-680H455l-60-60H140v520l102-400h698L833-206q-6 24-22 35t-41 11H140Zm63-60h572l84-340H287l-84 340Zm0 0 84-340-84 340Zm-63-460v-60 60Z", "history": "M477-120q-149 0-253-105.5T120-481h60q0 125 86 213t211 88q127 0 215-89t88-216q0-124-89-209.5T477-780q-68 0-127.5 31T246-667h105v60H142v-208h60v106q52-61 123.5-96T477-840q75 0 141 28t115.5 76.5Q783-687 811.5-622T840-482q0 75-28.5 141t-78 115Q684-177 618-148.5T477-120Zm128-197L451-469v-214h60v189l137 134-43 43Z", "picture_as_pdf": "M331-431h37v-83h48q15.73 0 26.36-10.64Q453-535.28 453-551v-48q0-15.72-10.64-26.36Q431.73-636 416-636h-85v205Zm37-120v-48h48v48h-48Zm129 120h84q15 0 26-10.64 11-10.63 11-26.36v-131q0-15.72-11-26.36Q596-636 581-636h-84v205Zm37-37v-131h47v131h-47Zm133 37h37v-83h50v-37h-50v-48h50v-37h-87v205ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z", "search": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389Z", "table": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm270-250H180v190h270v-190Zm60 0v190h270v-190H510Zm-60-60v-190H180v190h270Zm60 0h270v-190H510v190ZM180-680h600v-100H180v100Z", "image": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm56-97h489L578-473 446-302l-93-127-117 152Zm-56 97v-600 600Z", "save": "M840-683v503q0 24-18 42t-42 18H180q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h503l157 157Zm-60 27L656-780H180v600h600v-476ZM553.5-275.26q30.5-30.27 30.5-73.5 0-43.24-30.26-73.74-30.27-30.5-73.5-30.5-43.24 0-73.74 30.26-30.5 30.27-30.5 73.5 0 43.24 30.26 73.74 30.27 30.5 73.5 30.5 43.24 0 73.74-30.26ZM233-584h358v-143H233v143Zm-53-72v476-600 124Z", "share": "M686-80q-47.5 0-80.75-33.25T572-194q0-8 5-34L278-403q-16.28 17.34-37.64 27.17Q219-366 194-366q-47.5 0-80.75-33T80-480q0-48 33.25-81T194-594q24 0 45 9.3 21 9.29 37 25.7l301-173q-2-8-3.5-16.5T572-766q0-47.5 33.25-80.75T686-880q47.5 0 80.75 33.25T800-766q0 47.5-33.25 80.75T686-652q-23.27 0-43.64-9Q622-670 606-685L302-516q3 8 4.5 17.5t1.5 18q0 8.5-1 16t-3 15.5l303 173q16-15 36.09-23.5 20.1-8.5 43.07-8.5Q734-308 767-274.75T800-194q0 47.5-33.25 80.75T686-80Zm.04-60q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5Zm-492-286q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5ZM724.5-727.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM686-194ZM194-480Zm492-286Z", "print": "M658-648v-132H302v132h-60v-192h476v192h-60Zm-518 60h680-680Zm599 95q12 0 21-9t9-21q0-12-9-21t-21-9q-12 0-21 9t-9 21q0 12 9 21t21 9Zm-81 313v-192H302v192h356Zm60 60H242v-176H80v-246q0-45.05 30.5-75.53Q141-648 186-648h588q45.05 0 75.53 30.47Q880-587.05 880-542v246H718v176Zm102-236v-186.21Q820-562 806.78-575q-13.23-13-32.78-13H186q-19.55 0-32.77 13.22Q140-561.55 140-542v186h102v-76h476v76h102Z", "help": "M511-258q11-11 11-27t-11-27q-11-11-27-11t-27 11q-11 11-11 27t11 27q11 11 27 11t27-11Zm-62-135h59q0-26 6.5-47.5T555-490q31-26 44-51t13-55q0-53-34.5-85T486-713q-49 0-86.5 24.5T345-621l53 20q11-28 33-43.5t52-15.5q34 0 55 18.5t21 47.5q0 22-13 41.5T508-512q-30 26-44.5 51.5T449-393Zm31 313q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z", "close": "m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z", "check": "M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z", "delete": "M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-41v-60h188v-30h264v30h188v60h-41v570q0 24-18 42t-42 18H261Zm438-630H261v570h438v-570ZM367-266h60v-399h-60v399Zm166 0h60v-399h-60v399ZM261-750v570-570Z", "add": "M450-450H200v-60h250v-250h60v250h250v60H510v250h-60v-250Z", "text_fields": "M290-160v-540H80v-100h520v100H390v540H290Zm360 0v-340H520v-100h360v100H750v340H650Z", "select_all": "M285-285v-390h390v390H285Zm60-60h270v-270H345v270ZM180-180v60q-24.75 0-42.37-17.63Q120-155.25 120-180h60Zm-60-105v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm60-165h-60q0-24.75 17.63-42.38Q155.25-840 180-840v60Zm105 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60v60h-60Zm0-660v-60h60v60h-60Zm165 660v-60h60q0 25-17.62 42.5Q804.75-120 780-120Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60h60v60h-60Zm0-165v-60q24.75 0 42.38 17.62Q840-804.75 840-780h-60Z", "link": "M450-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h170v60H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h170v60ZM325-450v-60h310v60H325Zm185 170v-60h170q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H510v-60h170q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H510Z", "bookmarks": "M160-80v-581q0-24.75 17.63-42.38Q195.25-721 220-721h360q24.75 0 42.38 17.62Q640-685.75 640-661v581L400-199 160-80Zm60-97 180-89 180 89v-484H220v484Zm520-62v-582H284v-60h456q24.75 0 42.38 17.62Q800-845.75 800-821v582h-60ZM220-661h360-360Z", "comment": "M240-400h480v-60H240v60Zm0-130h480v-60H240v60Zm0-130h480v-60H240v60ZM880-80 720-240H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v740ZM140-300h606l74 80v-600H140v520Zm0 0v-520 520Z", "document_scanner": "M80-745v-175h175v60H140v115H80Zm740 0v-115H705v-60h175v175h-60ZM80-40v-175h60v115h115v60H80Zm625 0v-60h115v-115h60v175H705ZM260-220h440v-520H260v520Zm0 60q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h440q24 0 42 18t18 42v520q0 24-18 42t-42 18H260Zm110-410h220v-60H370v60Zm0 120h220v-60H370v60Zm0 120h220v-60H370v60ZM260-220v-520 520Z", "chevron_right": "M530-481 332-679l43-43 241 241-241 241-43-43 198-198Z", "info": "M453-280h60v-240h-60v240Zm50.5-323.2q9.5-9.2 9.5-22.8 0-14.45-9.48-24.22-9.48-9.78-23.5-9.78t-23.52 9.78Q447-640.45 447-626q0 13.6 9.48 22.8 9.48 9.2 23.5 9.2t23.52-9.2ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z", "grid_on": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-400h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160ZM180-620h160v-160H180v160Zm220 0h160v-160H400v160Zm220 0h160v-160H620v160Z", "download": "M480-313 287-506l43-43 120 120v-371h60v371l120-120 43 43-193 193ZM220-160q-24 0-42-18t-18-42v-143h60v143h520v-143h60v143q0 24-18 42t-42 18H220Z", "tune": "M427-120v-225h60v83h353v60H487v82h-60Zm-307-82v-60h247v60H120Zm187-166v-82H120v-60h187v-84h60v226h-60Zm120-82v-60h413v60H427Zm166-165v-225h60v82h187v60H653v83h-60Zm-473-83v-60h413v60H120Z", "font_download": "M264-240h67l45-124h209l45 124h66L512-720h-65L264-240Zm133-179 82-230h2l82 230H397ZM140-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h680q24 0 42 18t18 42v680q0 24-18 42t-42 18H140Zm1-60h680v-680H141v680Zm0-680v680-680Z", "description": "M319-250h322v-60H319v60Zm0-170h322v-60H319v60ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h361l219 219v521q0 24-18 42t-42 18H220Zm331-554v-186H220v680h520v-494H551ZM220-820v186-186 680-680Z", "fit_width": "M120-120v-720h60v720h-60Zm660 0v-720h60v720h-60ZM285-450v-60h60v60h-60Zm165 0v-60h60v60h-60Zm165 0v-60h60v60h-60Z", "zoom_in": "M796-121 533-384q-30 26-69.96 40.5Q423.08-329 378-329q-108.16 0-183.08-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l264 262-44 44ZM377-389q81.25 0 138.13-57.5Q572-504 572-585t-56.87-138.5Q458.25-781 377-781q-82.08 0-139.54 57.5Q180-666 180-585t57.46 138.5Q294.92-389 377-389Zm-31-85v-82h-82v-60h82v-81h60v81h81v60h-81v82h-60Z", "zoom_out": "M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389ZM275-556v-60h201v60H275Z", "open_in_new": "M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h279v60H180v600h600v-279h60v279q0 24-18 42t-42 18H180Zm202-219-42-43 398-398H519v-60h321v321h-60v-218L382-339Z", "visibility_off": "m629-419-44-44q26-71-27-118t-115-24l-44-44q17-11 38-16t43-5q71 0 120.5 49.5T650-500q0 22-5.5 43.5T629-419Zm129 129-40-40q49-36 85.5-80.5T857-500q-50-111-150-175.5T490-740q-42 0-86 8t-69 19l-46-47q35-16 89.5-28T485-800q143 0 261.5 81.5T920-500q-26 64-67 117t-95 93Zm58 226L648-229q-35 14-79 21.5t-89 7.5q-146 0-265-81.5T40-500q20-52 55.5-101.5T182-696L56-822l42-43 757 757-39 44ZM223-654q-37 27-71.5 71T102-500q51 111 153.5 175.5T488-260q33 0 65-4t48-12l-64-64q-11 5-27 7.5t-30 2.5q-70 0-120-49t-50-121q0-15 2.5-30t7.5-27l-97-97Zm305 142Zm-116 58Z", "photo_camera": "M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Zm0-80h640v-480H638l-73-80H395l-73 80H160v480Zm320-240Z", "photo_library": "M360-400h400L622-580l-92 120-62-80-108 140Zm-40 160q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z", "dark_mode": "M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z", "format_shapes": "M40-40v-213h79v-454H40v-213h213v79h454v-79h213v213h-79v454h79v213H707v-79H253v79H40Zm213-139h454v-74h74v-454h-74v-74H253v74h-74v454h74v74Zm54-127 149-392h47l150 392h-51l-40-108H403l-40 108h-56Zm110-154h126l-60-166h-7l-59 166ZM100-767h93v-93h-93v93Zm667 0h93v-93h-93v93Zm0 667h93v-93h-93v93Zm-667 0h93v-93h-93v93Zm93-667Zm574 0Zm0 574Zm-574 0Z"};
   const ic = (n, s = 24) => `<svg viewBox="0 -960 960 960" width="${s}" height="${s}" aria-hidden="true"><path d="${IC[n] || ""}"/></svg>`;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const press = (sel) => { const b = typeof sel === "string" ? $(sel) : sel; b && !b.disabled && b.click(); };
@@ -1573,6 +1574,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     ["search", "Find & replace", () => mode("find")], ["table", "Table rows & columns", () => mode("rows")], ["image", "Pictures", () => mode("img")],
     ["select_all", "Select several", () => mode("select")], ["visibility_off", "Redact", redact], ["comment", "Comments", () => { mode("draw"); press("#cmtb"); }],
     ["bookmarks", "Bookmarks", () => press("#pg-bm")], ["document_scanner", "Read scanned pages", () => press("#pg-ocr")], ["font_download", "Fonts", () => window.__fonts && window.__fonts.open()],
+    ["photo_camera", "Scan pages", () => window.__scan && window.__scan.open("insert")], ["photo_library", "Save as pictures", () => window.__exportImages && window.__exportImages()], ["dark_mode", "Night mode", () => window.__night && window.__night()],
     ["fit_width", "Fit width", () => press("#fitw")], ["grid_on", "Grid", () => press("#gr")], ["help", "Help", () => press("#help")],
   ];
   more.innerHTML = '<div class="grid">' + MORE.map(([i, t], k) => `<button type="button" data-k="${k}"><span class="ico">${ic(i)}</span>${t}</button>`).join("") + "</div>";
@@ -1580,7 +1582,8 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   function openMore() { scrim.classList.add("show"); more.classList.add("show"); }
   function openMenu() {
     const items = [["save", "Save a copy", () => press("#save")], ...(native ? [["share", "Share", () => { press("#save"); setTimeout(() => press("#svshare"), 60); }]] : []),
-      ["print", "Print", () => press("#pg-print")], ["description", "Document details", () => press("#save")], ["info", "Help and about", () => press("#help")]];
+      ["print", "Print", () => press("#pg-print")], ["photo_library", "Save pages as pictures", () => window.__exportImages && window.__exportImages()],
+      ["dark_mode", root.classList.contains("night") ? "Night mode: on" : "Night mode: off", () => window.__night && window.__night()], ["description", "Document details", () => press("#save")], ["info", "Help and about", () => press("#help")]];
     menu.innerHTML = items.map(([i, t], k) => `<button type="button" role="menuitem" data-k="${k}">${ic(i)}<span>${t}</span></button>`).join("");
     menu.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { closeAll(); items[+b.dataset.k][2](); }));
     scrim.classList.add("show"); menu.classList.add("show");
@@ -1627,10 +1630,12 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   let curName = null;
   async function drawHome() {
     const list = await allRecent(), loaded = !$("#viewer").hidden || (E().count && E().count() > 0);
-    home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more. Everything stays on this device.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button></div>`
+    home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more. Everything stays on this device.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button><div class="two"><button type="button" id="mscan">${ic("document_scanner", 20)}Scan</button><button type="button" id="mpics">${ic("image", 20)}Pictures to PDF</button></div></div>`
       + (loaded && curName ? `<div class="cont" id="mcont">${ic("edit")}<div style="flex:1;min-width:0"><b style="font-weight:500">Continue editing</b><br><small style="color:var(--m-onv)">${esc(curName)}</small></div>${ic("chevron_right")}</div>` : "")
       + `<h3>Recent</h3>` + (list.length ? list.map((r, i) => `<div class="ri" data-i="${i}" role="button" tabindex="0"><span class="rth" style="background-image:url('${r.thumb || ""}')"></span><div class="tx"><b>${esc(r.name)}</b><small>${when(r.time)} · ${r.pages || "?"} page${r.pages === 1 ? "" : "s"}</small></div><button type="button" class="x" aria-label="Remove from recent">${ic("close", 20)}</button></div>`).join("") : '<p class="none">Files you open appear here.</p>');
     home.querySelector("#mopen").onclick = () => press("#open");
+    home.querySelector("#mscan").onclick = () => window.__scan && window.__scan.open();
+    home.querySelector("#mpics").onclick = () => window.__v25 && window.__v25.pickPictures();
     const c = home.querySelector("#mcont"); c && (c.onclick = leaveHome);
     home.querySelectorAll(".ri").forEach((el) => {
       const r = list[+el.dataset.i];
@@ -1682,4 +1687,819 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   new MutationObserver(() => { drawBar(); isHome() && drawHome(); }).observe($("#viewer"), { attributes: true, attributeFilter: ["hidden"] });
   $("#viewer").hidden && body.classList.add("m-home");
   drawBar(); drawHome();
+})();
+
+// ---- v25: pictures to PDF, camera scanner, pages as pictures, night mode, remember the last page
+(function v25() {
+  const E = () => window.__ed;
+  if (!E() || !E().snap || !E().render || !window.__openFile || !document.querySelector("#pgs")) return setTimeout(v25, 100);
+  const $ = (s, r = document) => r.querySelector(s), st = (t) => { const s = $("#st"); if (s) s.textContent = t; };
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`; };
+
+  // ================= a small PDF writer for pictures =================
+  const enc = new TextEncoder();
+  async function deflate(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()); }
+  function exifOrient(b, t) {
+    const le = b[t] === 0x49, r16 = (o) => (le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
+    const r32 = (o) => (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0 : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0);
+    try { const ifd = t + r32(t + 4), n = r16(ifd); for (let k = 0; k < n; k++) { const e = ifd + 2 + k * 12; if (r16(e) === 0x0112) return r16(e + 8); } } catch {}
+    return 1;
+  }
+  // width, height, colour channels and EXIF orientation of a JPEG, or null
+  function jpegInfo(b) {
+    if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+    let i = 2, orient = 1;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (m === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) orient = exifOrient(b, i + 10);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8], nc: b[i + 9], orient };
+      if (m === 0xda) break;
+      i += 2 + len;
+    }
+    return null;
+  }
+  const num = (v) => (Math.round(v * 100) / 100).toString();
+  const pdfStr = (s) => String(s || "").replace(/[^\x20-\x7e]/g, "").replace(/[()\\]/g, (c) => "\\" + c);
+  // items: { w, h, data, filter, cs, bpc, pw, ph, place:[x,y,w,h] } -> PDF bytes
+  function buildPdf(items, title) {
+    const chunks = [], offs = []; let len = 0;
+    const put = (x) => { const u = typeof x === "string" ? enc.encode(x) : x; chunks.push(u); len += u.length; };
+    const obj = (n, body) => { offs[n] = len; put(n + " 0 obj\n"); typeof body === "function" ? body() : put(body); put("\nendobj\n"); };
+    put("%PDF-1.5\n%\xb5\xb6\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Count ${items.length} /Kids [${items.map((_, k) => 3 + 3 * k + " 0 R").join(" ")}] >>`);
+    items.forEach((it, k) => {
+      const p = 3 + 3 * k, [x, y, w, h] = it.place, cs = `q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(y)} cm /Im0 Do Q`;
+      obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(it.pw)} ${num(it.ph)}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+      obj(p + 1, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+      obj(p + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${it.w} /Height ${it.h} /ColorSpace /${it.cs} /BitsPerComponent ${it.bpc} /Filter /${it.filter} /Length ${it.data.length} >>\nstream\n`); put(it.data); put("\nendstream"); });
+    });
+    const info = 3 + 3 * items.length, d = new Date(), p2 = (n) => String(n).padStart(2, "0");
+    obj(info, `<< /Producer (PaperMend) /Title (${pdfStr(title)}) /CreationDate (D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}) >>`);
+    const xref = len;
+    put(`xref\n0 ${info + 1}\n0000000000 65535 f \n`);
+    for (let n = 1; n <= info; n++) put(String(offs[n]).padStart(10, "0") + " 00000 n \n");
+    put(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const out = new Uint8Array(len); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+  }
+  const A4 = [595.28, 841.89], LETTER = [612, 792];
+  // where the picture goes on its page
+  function layout(it, size, margin) {
+    const m = margin ? 28 : 0;
+    if (size === "scan") { // a scanned sheet: A4 or Letter when it is about that shape, otherwise A4 width
+      const a = it.h / it.w, land = a < 1, r = land ? 1 / a : a;
+      let pw, ph;
+      if (Math.abs(r - 1.414) < 0.07) [pw, ph] = A4; else if (Math.abs(r - 1.294) < 0.05) [pw, ph] = LETTER; else { pw = 595.28; ph = 595.28 * r; }
+      if (land) [pw, ph] = [ph, pw];
+      return Object.assign(it, { pw, ph, place: [0, 0, pw, ph] });
+    }
+    if (size === "a4" || size === "letter") {
+      let [pw, ph] = size === "a4" ? A4 : LETTER;
+      if (it.w > it.h) [pw, ph] = [ph, pw];
+      const s = Math.min((pw - 2 * m) / it.w, (ph - 2 * m) / it.h), w = it.w * s, h = it.h * s;
+      return Object.assign(it, { pw, ph, place: [(pw - w) / 2, (ph - h) / 2, w, h] });
+    }
+    const s = Math.min(0.75, 842 / Math.max(it.w, it.h)), w = it.w * s, h = it.h * s;
+    return Object.assign(it, { pw: w + 2 * m, ph: h + 2 * m, place: [m, m, w, h] });
+  }
+  const blobBytes = async (b) => new Uint8Array(await b.arrayBuffer());
+  const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Couldn't encode the picture"))), type, q));
+  // a canvas as a PDF picture: JPEG for photos, lossless for screenshots and drawings
+  async function canvasItem(c, kind) {
+    const w = c.width, h = c.height;
+    if (kind === "jpeg") return { w, h, data: await blobBytes(await toBlob(c, "image/jpeg", 0.88)), filter: "DCTDecode", cs: "DeviceRGB", bpc: 8 };
+    const px = c.getContext("2d").getImageData(0, 0, w, h).data, rgb = new Uint8Array(w * h * 3);
+    for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { const a = px[i + 3] / 255, k = 255 * (1 - a); rgb[j] = px[i] * a + k; rgb[j + 1] = px[i + 1] * a + k; rgb[j + 2] = px[i + 2] * a + k; }
+    return { w, h, data: await deflate(rgb), filter: "FlateDecode", cs: "DeviceRGB", bpc: 8 };
+  }
+  // black-and-white page: 1 bit per pixel (0 = black)
+  async function bitsItem(bits, w, h) {
+    const row = (w + 7) >> 3, out = new Uint8Array(row * h).fill(255);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (bits[y * w + x]) out[y * row + (x >> 3)] &= ~(0x80 >> (x & 7));
+    return { w, h, data: await deflate(out), filter: "FlateDecode", cs: "DeviceGray", bpc: 1 };
+  }
+  const MAXPX = 4800;
+  async function decode(blob) {
+    let bmp = await createImageBitmap(blob);
+    const s = Math.min(1, MAXPX / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    return c;
+  }
+  const isImg = (f) => /^image\//.test(f.type || "") || /\.(jpe?g|png|gif|webp|bmp|hei[cf]|avif)$/i.test(f.name || "");
+  async function fileItem(f) {
+    const b = new Uint8Array(await f.arrayBuffer()), j = jpegInfo(b);
+    // a normal JPEG goes in unchanged (no quality loss)
+    if (j && j.orient === 1 && (j.nc === 3 || j.nc === 1) && Math.max(j.w, j.h) <= 10000) return { w: j.w, h: j.h, data: b, filter: "DCTDecode", cs: j.nc === 1 ? "DeviceGray" : "DeviceRGB", bpc: 8 };
+    let c;
+    try { c = await decode(new Blob([b], { type: f.type || "" })); }
+    catch { throw new Error(`${f.name} isn't a picture this device can read` + (/\.hei[cf]$/i.test(f.name) ? " (HEIC photos: share them as JPEG instead)" : "")); }
+    return canvasItem(c, j ? "jpeg" : "flate");
+  }
+  async function imagesToPdf(files, opt, title) {
+    const items = [];
+    for (let k = 0; k < files.length; k++) { st(`Adding picture ${k + 1} of ${files.length}…`); items.push(layout(await fileItem(files[k]), opt.size, opt.margin)); await sleep(0); }
+    return buildPdf(items, title);
+  }
+  window.__img2pdf = { buildPdf, layout, canvasItem, bitsItem, imagesToPdf, jpegInfo };
+
+  // ================= pictures in the Open / Insert pickers =================
+  for (const id of ["#file", "#pgf"]) { const i = $(id); i && (i.accept = "application/pdf,.pdf,image/*"); }
+  const ins = $("#pg-ins"); ins && (ins.textContent = "Insert PDF / pictures");
+  function askImg(n) {
+    return new Promise((done) => {
+      const o = ls.get("pm-img-opt", { size: "fit", margin: false });
+      const ov = document.createElement("div"); ov.className = "modal3"; ov.id = "imgopt";
+      ov.innerHTML = `<div class="pop3 center" role="dialog" aria-label="Pictures to PDF"><p>Make a PDF from ${n} picture${n > 1 ? "s" : ""}</p>
+        <label>Page size <select id="ipsz"><option value="fit">Same as each picture</option><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+        <label><input type="checkbox" id="ipmg"> White margin around each picture</label>
+        <p class="hint">One page per picture, in the order you chose them. You can reorder pages afterwards in Pages.</p>
+        <div class="acts"><button type="button" data-x>Cancel</button><button type="button" class="p" data-ok>Make PDF</button></div></div>`;
+      document.body.append(ov);
+      $("#ipsz", ov).value = o.size; $("#ipmg", ov).checked = !!o.margin;
+      const end = (v) => { ov.remove(); done(v); };
+      $("[data-x]", ov).onclick = () => end(null);
+      ov.addEventListener("pointerdown", (e) => e.target === ov && end(null));
+      ov.addEventListener("keydown", (e) => e.key === "Escape" && end(null));
+      $("[data-ok]", ov).onclick = () => { const v = { size: $("#ipsz", ov).value, margin: $("#ipmg", ov).checked }; ls.set("pm-img-opt", v); end(v); };
+      $("[data-ok]", ov).focus();
+    });
+  }
+  let passing = false;
+  function pass(inp, files) {
+    const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); inp.files = dt.files;
+    passing = true; try { inp.dispatchEvent(new Event("change", { bubbles: true })); } finally { passing = false; }
+  }
+  window.addEventListener("change", async (e) => {
+    const inp = e.target;
+    if (passing || !inp || (inp.id !== "file" && inp.id !== "pgf") || !inp.files || ![...inp.files].some(isImg)) return;
+    e.stopImmediatePropagation();
+    const files = [...inp.files]; inp.value = "";
+    const pics = files.filter(isImg), opt = await askImg(pics.length);
+    if (!opt) { st("Cancelled"); return; }
+    try {
+      // runs of pictures become one PDF each; PDFs in between stay as they are
+      const out = []; let run = [];
+      const flush = async () => {
+        if (!run.length) return;
+        const name = files.length === 1 ? run[0].name.replace(/\.[^.]+$/, "") + ".pdf" : `Pictures ${stamp()}.pdf`;
+        out.push(new File([await imagesToPdf(run, opt, name.replace(/\.pdf$/, ""))], name, { type: "application/pdf" })); run = [];
+      };
+      for (const f of files) { if (isImg(f)) run.push(f); else { await flush(); out.push(f); } }
+      await flush();
+      st("Opening…");
+      pass(inp, out);
+    } catch (err) { st(err.message || String(err)); }
+  }, true);
+  // choosing the same file again should open it again
+  const ob = $("#open"); ob && ob.addEventListener("click", () => { const f = $("#file"); f && (f.value = ""); }, true);
+  // pick pictures from anywhere (home screen, empty screen)
+  function pickPictures() {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.multiple = true;
+    i.onchange = () => i.files.length && window.__openFile([...i.files]);
+    i.click();
+  }
+
+  // ================= camera scanner =================
+  const css = document.createElement("style");
+  css.textContent = `
+#scan{position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+#scan[hidden]{display:none}
+#scan .stg{flex:1;display:flex;flex-direction:column;min-height:0}
+#scan .stg[hidden]{display:none}
+#scan .top{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;min-height:56px;box-sizing:border-box}
+#scan .top b{flex:1;font-size:18px;font-weight:500;padding-left:4px}
+#scan button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#scan button:disabled{opacity:.4}
+#scan .ib{position:relative!important;flex:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center}
+#scan .ib:active,#scan .ib.on{background:rgba(255,255,255,.16)}
+#scan svg{fill:currentColor}
+#scan .view{flex:1;position:relative;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#scan video,#scan .view>canvas.img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+#scan video{width:100%;height:100%;object-fit:contain}
+#scan .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scan .msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:6px 14px;border-radius:16px;white-space:nowrap;font-size:13px}
+#scan .msg:empty{display:none}
+#scan .fail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#scan .fail[hidden]{display:none}
+#scan .fail p{max-width:340px;margin:0 0 6px;color:#ddd}
+#scan .bot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));min-height:96px;box-sizing:border-box}
+#scan .thm,#scan .shut,#scan .pill,#scan .chip,#scan .card .del{position:relative!important}
+#scan .card .del{position:absolute!important}
+#scan .shut{width:76px;height:76px;border-radius:50%;border:4px solid #fff!important;background:rgba(255,255,255,.22)!important;flex:none}
+#scan .shut:active{background:#fff!important}
+#scan .thm{width:56px;height:56px;border-radius:10px;background:#333 center/cover no-repeat;position:relative;flex:none;border:2px solid #fff!important}
+#scan .thm[hidden]{visibility:hidden;display:block}
+#scan .thm span{position:absolute;right:-8px;top:-8px;background:#b0c6ff;color:#002d6e;border-radius:12px;min-width:22px;height:22px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box}
+#scan .pill{min-height:48px;padding:0 20px;border-radius:24px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500;background:rgba(255,255,255,.14)!important}
+#scan .pill.p{background:#b0c6ff!important;color:#002d6e}
+#scan .side{width:56px;display:flex;justify-content:center;flex:none}
+#scan .crop{position:relative;touch-action:none;max-width:100%;max-height:100%}
+#scan .crop canvas{display:block;max-width:100%;max-height:100%}
+#scan .crop svg.q{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#scan .h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;touch-action:none;cursor:grab;display:flex;align-items:center;justify-content:center}
+#scan .h::after{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #b0c6ff;background:rgba(0,0,0,.35);box-sizing:border-box}
+#scan .lens{position:absolute;width:110px;height:110px;border-radius:50%;border:3px solid #fff;overflow:hidden;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.6);display:none}
+#scan .lens canvas{width:100%;height:100%}
+#scan .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 0;justify-content:center;flex-wrap:wrap}
+#scan .chip{min-height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4)!important;font-size:14px}
+#scan .chip.on{background:#b0c6ff!important;color:#002d6e;border-color:#b0c6ff!important}
+#scan .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;padding:8px 16px;align-content:start}
+#scan .card{position:relative;background:#222;border-radius:10px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
+#scan .card img{max-width:100%;max-height:100%;display:block}
+#scan .card .n{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);border-radius:8px;padding:1px 8px;font-size:12px}
+#scan .card .del{position:absolute;right:2px;top:2px;width:40px;height:40px;border-radius:20px;background:rgba(0,0,0,.55)!important;display:flex;align-items:center;justify-content:center}
+#scan label.ocr{display:flex;align-items:center;gap:8px;padding:4px 16px;font-size:14px;color:#ddd}
+#scan label.ocr input{width:20px;height:20px;accent-color:#b0c6ff}
+#scan .busy{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:15px}
+#scan .busy[hidden]{display:none}
+html.night .ps .pimg,html.night #pg #img{filter:invert(.9) hue-rotate(180deg)}
+html.night body.inl-open #pg #img{filter:none}
+html.night .ps{background:#1a1a1a}
+.dsk-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.dsk-acts button{padding:9px 16px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);font:inherit;cursor:pointer}
+html.m .dsk-acts{display:none}
+#mhome .hero .two{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+#mhome .hero .two button{min-height:48px;padding:0 18px;border-radius:14px;font-size:15px;background:transparent;color:var(--m-onpric);box-shadow:none;border:1px solid currentColor}
+`;
+  document.head.append(css);
+  const P = {
+    close: "m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z",
+    back: "m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z",
+    flash: "M480-80v-240H320l200-560v240h160L480-80Z",
+    gallery: "M360-400h400L622-580l-92 120-62-80-108 140Zm-40 160q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Z",
+    rotate: "M440-80q-74-8-138.5-41.5t-112-85.5Q142-259 115-326.5T88-469q0-75 28-141.5T193-727l57 57q-38 38-60 91.5T168-469q0 117 75.5 205T440-160v80Zm80 0v-80q119-15 199.5-104T800-469q0-131-89.5-221.5T490-788h-14l64 64-56 56-160-160 160-160 56 56-64 64h14q166 0 278 115.5T880-469q0 150-99 261.5T520-80Z",
+    full: "M120-120v-240h80v160h160v80H120Zm480 0v-80h160v-160h80v240H600ZM120-600v-240h240v80H200v160h-80Zm640 0v-160H600v-80h240v240h-80Z",
+    check: "M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z",
+    add: "M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z",
+    del: "M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360Z",
+    camera: "M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Z",
+  };
+  const ico = (n, s = 24) => `<svg viewBox="0 -960 960 960" width="${s}" height="${s}" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+  // ---- image maths: edge detection, perspective, clean-up filters
+  function boxBlur(a, w, h, r) {
+    const t = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[o + x] = s / (2 * r + 1); s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / (2 * r + 1); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+    return a;
+  }
+  function otsu(g) {
+    const hist = new Float64Array(256); for (let i = 0; i < g.length; i++) hist[g[i] | 0]++;
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let wB = 0, sB = 0, best = 0, t = 127;
+    for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = g.length - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; t = i; } }
+    return t;
+  }
+  const area = (q) => { let a = 0; for (let i = 0; i < q.length; i++) { const [x1, y1] = q[i], [x2, y2] = q[(i + 1) % q.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
+  function hull(pts) {
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  // the four hull points enclosing the largest area (kept in hull order, so the shape stays convex)
+  function bestQuad(H) {
+    const n = H.length; if (n < 4) return null;
+    const pick = (f) => { let b = 0; for (let i = 1; i < n; i++) if (f(H[i]) > f(H[b])) b = i; return b; };
+    let id = [pick((p) => -p[0] - p[1]), pick((p) => p[0] - p[1]), pick((p) => p[0] + p[1]), pick((p) => p[1] - p[0])];
+    if (new Set(id).size < 4) { id = [0, n >> 2, n >> 1, (3 * n) >> 2]; }
+    id.sort((a, b) => a - b);
+    let A = area(id.map((i) => H[i]));
+    for (let round = 0; round < 12; round++) {
+      let changed = false;
+      for (let c = 0; c < 4; c++) {
+        const prev = id[(c + 3) % 4], next = id[(c + 1) % 4];
+        for (let k = (prev + 1) % n; k !== next; k = (k + 1) % n) {
+          const t = id.slice(); t[c] = k; const a = area(t.map((i) => H[i]));
+          if (a > A + 1e-6) { A = a; id = t; changed = true; }
+        }
+      }
+      if (!changed) break;
+    }
+    return id.map((i) => H[i]);
+  }
+  // corners in the order top-left, top-right, bottom-right, bottom-left
+  function order(q) {
+    const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4;
+    const s = q.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    let k = 0; for (let i = 1; i < 4; i++) if (s[i][0] + s[i][1] < s[k][0] + s[k][1]) k = i;
+    return [0, 1, 2, 3].map((i) => s[(k + i) % 4]);
+  }
+  // find a sheet of paper in a small RGBA image; returns 4 corners or null
+  function detect(px, w, h) {
+    const n = w * h, g = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+    boxBlur(g, w, h, 2);
+    const t = otsu(g), lab = new Int32Array(n), queue = new Int32Array(n);
+    let best = null, bestScore = 0;
+    for (const bright of [true, false]) {
+      lab.fill(0); let id = 0, bigId = 0, bigN = 0;
+      for (let s = 0; s < n; s++) {
+        if (lab[s] || (g[s] > t) !== bright) continue;
+        id++; let qh = 0, qt = 0, cnt = 0; queue[qt++] = s; lab[s] = id;
+        while (qh < qt) {
+          const p = queue[qh++], x = p % w; cnt++;
+          const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w];
+          for (const q of nb) if (q >= 0 && q < n && !lab[q] && (g[q] > t) === bright) { lab[q] = id; queue[qt++] = q; }
+        }
+        if (cnt > bigN) { bigN = cnt; bigId = id; }
+      }
+      if (bigN < 0.1 * n) continue;
+      const pts = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x; if (lab[p] !== bigId) continue;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || lab[p - 1] !== bigId || lab[p + 1] !== bigId || lab[p - w] !== bigId || lab[p + w] !== bigId) pts.push([x, y]);
+      }
+      const q = bestQuad(hull(pts)); if (!q) continue;
+      const qa = area(q), fill = bigN / qa;
+      if (qa < 0.12 * n || qa > 0.97 * n || fill < 0.82) continue;
+      const score = qa * fill; if (score > bestScore) { bestScore = score; best = q; }
+    }
+    return best ? order(best) : null;
+  }
+  // 3x3 projective transform taking the unit rectangle (0..W, 0..H) to the quad
+  function homography(W, H, q) {
+    const src = [[0, 0], [W, 0], [W, H], [0, H]], A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = src[i], [u, v] = q[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+    }
+    for (let c = 0; c < 8; c++) {
+      let piv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+      for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    return b.map((v, i) => v / A[i][i]);
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // width / height of the real sheet, worked out from the perspective; null when it can't be told
+  function trueRatio(q, iw, ih) {
+    const [tl, tr, br, bl] = q, u0 = iw / 2, v0 = ih / 2, h = (p) => [p[0], p[1], 1];
+    const m1 = h(tl), m2 = h(tr), m3 = h(bl), m4 = h(br);
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const k2 = dot(cross(m1, m4), m3) / dot(cross(m2, m4), m3), k3 = dot(cross(m1, m4), m2) / dot(cross(m3, m4), m2);
+    const n2 = m2.map((v, i) => k2 * v - m1[i]), n3 = m3.map((v, i) => k3 * v - m1[i]);
+    if (Math.abs(n2[2]) < 1e-6 || Math.abs(n3[2]) < 1e-6) return null; // no perspective: sides already true
+    const f2 = -((n2[0] * n3[0] - (n2[0] * n3[2] + n2[2] * n3[0]) * u0 + n2[2] * n3[2] * u0 * u0) + (n2[1] * n3[1] - (n2[1] * n3[2] + n2[2] * n3[1]) * v0 + n2[2] * n3[2] * v0 * v0)) / (n2[2] * n3[2]);
+    if (!(f2 > 0)) return null;
+    const f = Math.sqrt(f2); if (f < 0.3 * Math.max(iw, ih) || f > 5 * Math.max(iw, ih)) return null;
+    const qf = (n) => { const x = (n[0] - u0 * n[2]) / f, y = (n[1] - v0 * n[2]) / f; return x * x + y * y + n[2] * n[2]; };
+    const r = Math.sqrt(qf(n2) / qf(n3));
+    return r > 0.2 && r < 5 ? r : null;
+  }
+  // cut the sheet out of the photo and make it a flat rectangle
+  function warp(srcCanvas, q, maxSide = 2600) {
+    let W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+    const r = trueRatio(q, srcCanvas.width, srcCanvas.height);
+    if (r) { if (W / H > r) H = W / r; else W = H * r; }
+    const s = Math.min(1, maxSide / Math.max(W, H)); W = Math.max(8, Math.round(W * s)); H = Math.max(8, Math.round(H * s));
+    const sw = srcCanvas.width, sh = srcCanvas.height, src = srcCanvas.getContext("2d").getImageData(0, 0, sw, sh).data;
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const g = out.getContext("2d"), img = g.createImageData(W, H), d = img.data, m = homography(W, H, q);
+    for (let y = 0; y < H; y++) {
+      const yy = y + 0.5;
+      for (let x = 0; x < W; x++) {
+        const xx = x + 0.5, den = m[6] * xx + m[7] * yy + 1;
+        let sx = (m[0] * xx + m[1] * yy + m[2]) / den - 0.5, sy = (m[3] * xx + m[4] * yy + m[5]) / den - 0.5;
+        sx = sx < 0 ? 0 : sx > sw - 1.001 ? sw - 1.001 : sx; sy = sy < 0 ? 0 : sy > sh - 1.001 ? sh - 1.001 : sy;
+        const x0 = sx | 0, y0 = sy | 0, fx = sx - x0, fy = sy - y0, i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, o = (y * W + x) * 4;
+        for (let c = 0; c < 3; c++) d[o + c] = (src[i00 + c] * (1 - fx) + src[i10 + c] * fx) * (1 - fy) + (src[i01 + c] * (1 - fx) + src[i11 + c] * fx) * fy;
+        d[o + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return out;
+  }
+  function rotated(c, turns) {
+    turns = ((turns % 4) + 4) % 4; if (!turns) return c;
+    const o = document.createElement("canvas"); o.width = turns % 2 ? c.height : c.width; o.height = turns % 2 ? c.width : c.height;
+    const g = o.getContext("2d"); g.translate(o.width / 2, o.height / 2); g.rotate((turns * Math.PI) / 2); g.drawImage(c, -c.width / 2, -c.height / 2);
+    return o;
+  }
+  // brightness of the paper around each point, so shadows and uneven light can be evened out
+  function paperLevel(L, w, h) {
+    const B = Math.max(8, Math.round(Math.max(w, h) / 40)), gw = Math.ceil(w / B), gh = Math.ceil(h / B), grid = new Float32Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+      let mx = 0; const y1 = Math.min(h, (gy + 1) * B), x1 = Math.min(w, (gx + 1) * B);
+      for (let y = gy * B; y < y1; y += 2) for (let x = gx * B; x < x1; x += 2) { const v = L[y * w + x]; if (v > mx) mx = v; }
+      grid[gy * gw + gx] = mx;
+    }
+    // spread the paper level into text-heavy blocks, then smooth it
+    const t = new Float32Array(grid.length);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { let mx = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = gy + dy, xx = gx + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) mx = Math.max(mx, grid[yy * gw + xx]); } t[gy * gw + gx] = mx; }
+    boxBlur(t, gw, gh, 1); boxBlur(t, gw, gh, 1);
+    return (x, y) => {
+      const fx = Math.min(gw - 1, Math.max(0, x / B - 0.5)), fy = Math.min(gh - 1, Math.max(0, y / B - 0.5)), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+      return (t[y0 * gw + x0] * (1 - ax) + t[y0 * gw + x1] * ax) * (1 - ay) + (t[y1 * gw + x0] * (1 - ax) + t[y1 * gw + x1] * ax) * ay;
+    };
+  }
+  // filters: "auto" (clean colour), "orig", "gray", "bw". Returns { canvas, bits? }
+  function applyFilter(c, f) {
+    if (f === "orig") return { canvas: c };
+    const w = c.width, h = c.height, g = c.getContext("2d"), img = g.getImageData(0, 0, w, h), d = img.data, n = w * h, L = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) L[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+    const lvl = paperLevel(L, w, h), curve = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) curve[i] = 255 * Math.pow(Math.min(1, i / 240), 1.35);
+    const o = document.createElement("canvas"); o.width = w; o.height = h;
+    const og = o.getContext("2d"), oi = og.createImageData(w, h), od = oi.data;
+    const N = new Float32Array(f === "bw" ? n : 0);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, j = i * 4, k = 255 / Math.max(48, lvl(x, y));
+      if (f === "auto") { od[j] = curve[Math.min(255, d[j] * k) | 0]; od[j + 1] = curve[Math.min(255, d[j + 1] * k) | 0]; od[j + 2] = curve[Math.min(255, d[j + 2] * k) | 0]; }
+      else { const v = Math.min(255, L[i] * k); if (f === "bw") N[i] = v; else od[j] = od[j + 1] = od[j + 2] = curve[v | 0]; }
+      od[j + 3] = 255;
+    }
+    if (f !== "bw") { og.putImageData(oi, 0, 0); return { canvas: o }; }
+    // black and white: compare each pixel with its neighbourhood (works with uneven light)
+    const S = Math.max(8, Math.round(Math.max(w, h) / 24)), I = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += N[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+    const bits = new Uint8Array(n);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - S), y1 = Math.min(h, y + S + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - S), x1 = Math.min(w, x + S + 1), cnt = (y1 - y0) * (x1 - x0);
+        const sum = I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0], i = y * w + x;
+        const black = N[i] < Math.min(200, (sum / cnt) * 0.86); bits[i] = black ? 1 : 0;
+        const v = black ? 0 : 255, j = i * 4; od[j] = od[j + 1] = od[j + 2] = v;
+      }
+    }
+    og.putImageData(oi, 0, 0);
+    return { canvas: o, bits };
+  }
+  function small(src, maxSide) {
+    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, s = Math.min(1, maxSide / Math.max(sw, sh));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(sw * s)); c.height = Math.max(1, Math.round(sh * s));
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    return { c, s };
+  }
+  function findSheet(src) {
+    const { c, s } = small(src, 320), q = detect(c.getContext("2d").getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    return q ? q.map(([x, y]) => [(x + 0.5) / s, (y + 0.5) / s]) : null;
+  }
+  const wholeQuad = (c, inset = 0) => { const w = c.width, h = c.height, i = Math.round(Math.min(w, h) * inset); return [[i, i], [w - i, i], [w - i, h - i], [i, h - i]]; };
+  window.__scanMath = { trueRatio, detect, findSheet, warp, applyFilter, order, homography };
+
+  // ---- the scanner screens
+  const FX = [["auto", "Auto"], ["orig", "Original"], ["gray", "Grayscale"], ["bw", "Black & white"]];
+  const S = document.createElement("div"); S.id = "scan"; S.hidden = true; S.setAttribute("role", "dialog"); S.setAttribute("aria-label", "Scan pages");
+  S.innerHTML = `
+  <div class="stg" data-s="cam">
+    <div class="top"><button class="ib" data-a="close" aria-label="Close scanner">${ico("close")}</button><b>Scan</b><button class="ib" data-a="torch" aria-label="Flash" hidden>${ico("flash")}</button></div>
+    <div class="view"><video playsinline muted autoplay></video><canvas class="ov"></canvas><p class="msg"></p>
+      <div class="fail" hidden><p class="why"></p><button class="pill p" data-a="snap">${ico("camera", 20)}Take a photo</button><button class="pill" data-a="import">${ico("gallery", 20)}Choose pictures</button></div></div>
+    <div class="bot"><button class="thm" data-a="review" aria-label="Scanned pages" hidden><span>0</span></button><button class="shut" data-a="shoot" aria-label="Take picture"></button><div class="side"><button class="ib" data-a="import" aria-label="Choose pictures">${ico("gallery")}</button></div></div>
+  </div>
+  <div class="stg" data-s="crop" hidden>
+    <div class="top"><button class="ib" data-a="cropBack" aria-label="Back">${ico("back")}</button><b>Adjust the corners</b><button class="ib" data-a="whole" aria-label="Use the whole picture">${ico("full")}</button></div>
+    <div class="view"><div class="crop"><canvas></canvas><svg class="q"><polygon fill="rgba(176,198,255,.18)" stroke="#b0c6ff" stroke-width="2"/></svg></div><div class="lens"><canvas width="110" height="110"></canvas></div><p class="msg"></p></div>
+    <div class="bot"><button class="ib" data-a="cropRot" aria-label="Rotate">${ico("rotate")}</button><span></span><button class="pill p" data-a="cropOk">${ico("check", 20)}Next</button></div>
+  </div>
+  <div class="stg" data-s="fx" hidden>
+    <div class="top"><button class="ib" data-a="fxBack" aria-label="Back to corners">${ico("back")}</button><b>Pick a look</b><button class="ib" data-a="fxRot" aria-label="Rotate">${ico("rotate")}</button></div>
+    <div class="view"><canvas class="img"></canvas><div class="busy" hidden>Working…</div></div>
+    <div class="chips">${FX.map(([k, t]) => `<button class="chip" data-fx="${k}">${t}</button>`).join("")}</div>
+    <div class="bot"><button class="pill" data-a="more">${ico("add", 20)}Scan more</button><button class="pill p" data-a="keep">${ico("check", 20)}Done</button></div>
+  </div>
+  <div class="stg" data-s="list" hidden>
+    <div class="top"><button class="ib" data-a="listBack" aria-label="Back to the camera">${ico("back")}</button><b>Scanned pages</b></div>
+    <div class="grid"></div>
+    <label class="ocr"><input type="checkbox" data-a="ocr"> Make the text searchable and editable (OCR)</label>
+    <div class="bot"><button class="pill" data-a="more">${ico("add", 20)}Scan more</button><button class="pill p" data-a="save">${ico("check", 20)}Save PDF</button></div>
+  </div>`;
+  document.body.append(S);
+  const video = $("video", S), ov = $(".ov", S), stages = [...S.querySelectorAll(".stg")];
+  let stream = null, track = null, loopT = 0, pages = [], cur = null, target = "open", stage = "cam", fx = ls.get("pm-scan-fx", "auto");
+  const show = (k) => { stage = k; stages.forEach((s) => (s.hidden = s.dataset.s !== k)); k === "cam" ? startCam() : stopCam(); };
+  const msg = (k, t) => { const m = $(`[data-s=${k}] .msg`, S); m && (m.textContent = t || ""); };
+  function updThumb() {
+    const t = $(".thm", S), last = pages[pages.length - 1];
+    t.hidden = !pages.length; $("span", t).textContent = pages.length;
+    if (last) t.style.backgroundImage = `url(${last.thumb})`;
+  }
+  async function startCam() {
+    $(".fail", S).hidden = true; msg("cam", "");
+    if (stream) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail("The camera isn't available here.");
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 4032 }, height: { ideal: 3024 } } });
+    } catch (e) {
+      stream = null;
+      return camFail(e && e.name === "NotAllowedError" ? "Camera access is turned off for PaperMend. You can allow it in the phone's settings, or use the buttons below." : "The camera couldn't start.");
+    }
+    if (stage !== "cam" || S.hidden) return stopCam();
+    track = stream.getVideoTracks()[0]; video.srcObject = stream;
+    try { await video.play(); } catch {}
+    let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch {}
+    const tb = $("[data-a=torch]", S); tb.hidden = !caps.torch; tb.classList.remove("on");
+    msg("cam", "Fit the page in the frame");
+    clearInterval(loopT); loopT = setInterval(live, 350);
+  }
+  function stopCam() { clearInterval(loopT); loopT = 0; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; track = null; video.srcObject = null; const g = ov.getContext("2d"); g.clearRect(0, 0, ov.width, ov.height); }
+  function camFail(why) { stopCam(); $(".fail", S).hidden = false; $(".why", S).textContent = why; msg("cam", ""); }
+  // outline the page in the live picture
+  function live() {
+    if (!video.videoWidth || stage !== "cam") return;
+    const r = ov.getBoundingClientRect(); ov.width = r.width * devicePixelRatio; ov.height = r.height * devicePixelRatio;
+    const g = ov.getContext("2d"); g.clearRect(0, 0, ov.width, ov.height);
+    const q = findSheet(video); if (!q) { msg("cam", "Fit the page in the frame"); return; }
+    const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(ov.width / vw, ov.height / vh), ox = (ov.width - vw * s) / 2, oy = (ov.height - vh * s) / 2;
+    g.beginPath(); q.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, ox + x * s, oy + y * s)); g.closePath();
+    g.fillStyle = "rgba(176,198,255,.2)"; g.fill(); g.lineWidth = 3 * devicePixelRatio; g.strokeStyle = "#b0c6ff"; g.stroke();
+    msg("cam", "Page found. Hold steady and tap the button");
+  }
+  async function grab() {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    let c = null;
+    // a full-resolution photo when the device offers it, otherwise the video frame
+    try {
+      if (window.ImageCapture && track) {
+        const blob = await Promise.race([new ImageCapture(track).takePhoto(), sleep(6000).then(() => null)]);
+        if (blob) { const p = await decode(blob); if ((p.width > p.height) === (vw > vh) && p.width * p.height > vw * vh) c = p; }
+      }
+    } catch {}
+    if (!c) { const { c: f } = small(video, 99999); c = f; }
+    return c;
+  }
+  async function addPhoto(c, goCrop = true) {
+    const q = findSheet(c);
+    const p = { src: c, quad: q || wholeQuad(c, 0.04), found: !!q, rot: 0, fx, out: null };
+    cur = p;
+    if (goCrop) openCrop(p);
+    return p;
+  }
+  // ---- corner adjusting
+  const cropBox = $(".crop", S), cropCv = $(".crop canvas", S), poly = $(".crop polygon", S), lens = $(".lens", S);
+  let handles = [];
+  function openCrop(p) {
+    cur = p; show("crop");
+    const view = $("[data-s=crop] .view", S), vr = view.getBoundingClientRect();
+    const s = Math.min((vr.width - 32) / p.src.width, (vr.height - 32) / p.src.height, 1);
+    cropCv.width = Math.round(p.src.width * s); cropCv.height = Math.round(p.src.height * s);
+    cropCv.getContext("2d").drawImage(p.src, 0, 0, cropCv.width, cropCv.height);
+    cropCv.style.width = cropCv.width + "px"; cropCv.style.height = cropCv.height + "px";
+    handles.forEach((h) => h.remove());
+    handles = p.quad.map((_, i) => { const h = document.createElement("div"); h.className = "h"; h.dataset.i = i; cropBox.append(h); dragH(h); return h; });
+    msg("crop", p.found ? "" : "Drag the corners to the edges of the page");
+    drawQuad();
+  }
+  function drawQuad() {
+    const s = cropCv.width / cur.src.width;
+    cur.quad.forEach(([x, y], i) => { handles[i].style.left = x * s + "px"; handles[i].style.top = y * s + "px"; });
+    poly.setAttribute("points", cur.quad.map(([x, y]) => `${x * s},${y * s}`).join(" "));
+  }
+  function dragH(h) {
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId);
+      const i = +h.dataset.i, s = cropCv.width / cur.src.width, r0 = cropCv.getBoundingClientRect(), p0 = cur.quad[i].slice(), sx = e.clientX, sy = e.clientY;
+      const lg = $("canvas", lens).getContext("2d");
+      const move = (ev) => {
+        const x = Math.max(0, Math.min(cur.src.width, p0[0] + (ev.clientX - sx) / s)), y = Math.max(0, Math.min(cur.src.height, p0[1] + (ev.clientY - sy) / s));
+        cur.quad[i] = [x, y]; drawQuad();
+        // magnifier above the finger
+        const vr = lens.parentNode.getBoundingClientRect();
+        lens.style.display = "block"; lens.style.left = Math.max(0, Math.min(vr.width - 110, r0.left - vr.left + x * s - 55)) + "px"; lens.style.top = Math.max(0, r0.top - vr.top + y * s - 150) + "px";
+        lg.fillStyle = "#000"; lg.fillRect(0, 0, 110, 110); const z = 40; lg.drawImage(cur.src, x - z, y - z, 2 * z, 2 * z, 0, 0, 110, 110);
+        lg.strokeStyle = "#b0c6ff"; lg.lineWidth = 2; lg.beginPath(); lg.moveTo(55, 40); lg.lineTo(55, 70); lg.moveTo(40, 55); lg.lineTo(70, 55); lg.stroke();
+      };
+      const up = () => { lens.style.display = "none"; cur.quad = order(cur.quad); drawQuad(); h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+    });
+  }
+  // ---- look (filters)
+  const fxCv = $("[data-s=fx] canvas.img", S), busy = $("[data-s=fx] .busy", S);
+  async function render(p) {
+    busy.hidden = false; await sleep(30);
+    try {
+      if (!p.flat) p.flat = warp(p.src, p.quad);
+      const r = applyFilter(rotated(p.flat, p.rot), p.fx); p.out = r.canvas; p.bits = r.bits || null;
+      const t = small(p.out, 360).c; p.thumb = t.toDataURL("image/jpeg", 0.7);
+    } finally { busy.hidden = true; }
+  }
+  async function openFx(p) {
+    show("fx"); S.querySelectorAll("[data-fx]").forEach((b) => b.classList.toggle("on", b.dataset.fx === p.fx));
+    await render(p); paintFx(p);
+  }
+  function paintFx(p) {
+    const view = $("[data-s=fx] .view", S).getBoundingClientRect(), s = Math.min((view.width - 24) / p.out.width, (view.height - 24) / p.out.height, 1);
+    fxCv.width = Math.round(p.out.width * s); fxCv.height = Math.round(p.out.height * s);
+    fxCv.getContext("2d").drawImage(p.out, 0, 0, fxCv.width, fxCv.height);
+  }
+  function keepCur() { if (cur && !pages.includes(cur)) pages.push(cur); updThumb(); }
+  function drawList() {
+    const g = $(".grid", S);
+    g.innerHTML = pages.map((p, i) => `<div class="card" data-i="${i}"><img src="${p.thumb}" alt="Page ${i + 1}"><span class="n">${i + 1}</span><button class="del" data-del="${i}" aria-label="Remove page ${i + 1}">${ico("del", 20)}</button></div>`).join("") || `<p style="color:#bbb">No pages yet.</p>`;
+    g.querySelectorAll("[data-del]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); pages.splice(+b.dataset.del, 1); updThumb(); drawList(); }));
+    g.querySelectorAll(".card").forEach((c) => (c.onclick = () => { const p = pages[+c.dataset.i]; p.flat = null; openCrop(p); }));
+    $("[data-a=save]", S).disabled = !pages.length;
+    $("[data-a=ocr]", S).checked = !!ls.get("pm-scan-ocr", false);
+  }
+  async function importPics(files, snap) {
+    if (!files.length) return;
+    const many = files.length > 1;
+    for (const f of files) {
+      try { const c = await decode(f); const p = await addPhoto(c, !many); if (many) { await render(p); pages.push(p); } } catch { st(f.name + " couldn't be read"); }
+    }
+    updThumb();
+    if (many) { drawList(); show("list"); }
+  }
+  function chooser(capture) {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+    if (capture) i.setAttribute("capture", "environment"); else i.multiple = true;
+    i.onchange = () => importPics([...i.files]);
+    i.click();
+  }
+  async function save() {
+    if (!pages.length) return;
+    const ocr = $("[data-a=ocr]", S).checked; ls.set("pm-scan-ocr", ocr);
+    const sb = $("[data-a=save]", S); sb.disabled = true; sb.lastChild.textContent = "Saving…";
+    try {
+      const items = [];
+      for (const p of pages) {
+        if (!p.out) await render(p);
+        items.push(layout(p.bits ? await bitsItem(p.bits, p.out.width, p.out.height) : await canvasItem(p.out, "jpeg"), "scan"));
+      }
+      const name = `Scan ${stamp()}.pdf`, file = new File([buildPdf(items, name.replace(/\.pdf$/, ""))], name, { type: "application/pdf" });
+      const n = pages.length, into = target === "insert" && E().count() > 0;
+      close(true);
+      if (into) pass($("#pgf"), [file]); else window.__openFile(file);
+      if (ocr) runOcr(into ? null : name, n);
+    } catch (e) { st("Couldn't make the PDF: " + (e.message || e)); }
+    finally { sb.disabled = false; sb.lastChild.textContent = "Save PDF"; }
+  }
+  async function runOcr(name, n) {
+    for (let t = 0; t < 100; t++) { await sleep(150); if (!name || (E().fileName && E().fileName().indexOf(name.replace(/\.pdf$/, "")) === 0 && E().count() >= n)) break; }
+    await sleep(900);
+    const b = $("#pg-ocr"); if (!b) return;
+    b.click(); await sleep(50);
+    const sel = $("#ocsel"); sel && (sel.value = "all"); const sk = $("#ocskip"); sk && (sk.checked = true);
+    $("#oco") && $("#oco").click();
+  }
+  function open(where) {
+    target = where || "open"; pages = []; cur = null; updThumb();
+    S.hidden = false; document.body.classList.add("scan-open"); show("cam");
+  }
+  function close(keep) {
+    stopCam(); S.hidden = true; document.body.classList.remove("scan-open");
+    if (!keep) pages = [];
+  }
+  function back() {
+    if (stage === "crop") { cur && pages.includes(cur) ? (drawList(), show("list")) : show("cam"); }
+    else if (stage === "fx") openCrop(cur);
+    else if (stage === "list") show("cam");
+    else if (pages.length && !confirmLeave()) return;
+    else close();
+  }
+  let leaveArmed = 0;
+  function confirmLeave() {
+    if (Date.now() - leaveArmed < 3000) return true;
+    leaveArmed = Date.now(); msg("cam", `Tap close again to discard ${pages.length} scanned page${pages.length > 1 ? "s" : ""}`); return false;
+  }
+  S.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-a],[data-fx]"); if (!b || b.disabled) return;
+    const a = b.dataset.a;
+    if (b.dataset.fx) { if (!cur) return; cur.fx = fx = b.dataset.fx; ls.set("pm-scan-fx", fx); S.querySelectorAll("[data-fx]").forEach((x) => x.classList.toggle("on", x === b)); await render(cur); paintFx(cur); return; }
+    if (a === "close") { if (pages.length && !confirmLeave()) return; close(); }
+    else if (a === "torch") { const on = !b.classList.contains("on"); try { await track.applyConstraints({ advanced: [{ torch: on }] }); b.classList.toggle("on", on); } catch {} }
+    else if (a === "shoot") {
+      if (!video.videoWidth) return; b.disabled = true; msg("cam", "Taking picture…");
+      try { addPhoto(await grab()); } catch (err) { msg("cam", "Couldn't take the picture"); } finally { b.disabled = false; }
+    }
+    else if (a === "import") chooser(false);
+    else if (a === "snap") chooser(true);
+    else if (a === "review") { drawList(); show("list"); }
+    else if (a === "cropBack") back();
+    else if (a === "whole") { cur.quad = wholeQuad(cur.src); cur.flat = null; drawQuad(); }
+    else if (a === "cropRot") { cur.rot = (cur.rot + 1) % 4; cur.flat = null; openFx(cur); }
+    else if (a === "cropOk") { cur.flat = null; openFx(cur); }
+    else if (a === "fxBack") back();
+    else if (a === "fxRot") { cur.rot = (cur.rot + 1) % 4; await render(cur); paintFx(cur); }
+    else if (a === "more") { keepCur(); show("cam"); }
+    else if (a === "keep") { keepCur(); drawList(); show("list"); }
+    else if (a === "listBack") back();
+    else if (a === "save") save();
+  });
+  S.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); back(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !S.hidden) { e.stopImmediatePropagation(); back(); } }, true);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopCam(); else if (!S.hidden && stage === "cam") startCam(); });
+  addEventListener("resize", () => { if (S.hidden) return; if (stage === "crop" && cur) openCrop(cur); else if (stage === "fx" && cur && cur.out) paintFx(cur); });
+  window.__scan = { open, close, back, isOpen: () => !S.hidden, importPics, pages: () => pages, stage: () => stage, cur: () => cur };
+
+  // ================= pages as pictures =================
+  async function pageImage(i, dpi, fmt) {
+    const b = E().bounds(i), wpx = Math.max(1, Math.round(((b[2] - b[0]) / 72) * dpi));
+    const u = E().render(i, wpx), png = await (await fetch(u)).blob(); URL.revokeObjectURL(u);
+    if (fmt === "png") return blobBytes(png);
+    const c = await decode(png); return blobBytes(await toBlob(c, "image/jpeg", 0.9));
+  }
+  function exportDialog() {
+    if (!E().count()) return;
+    const n = E().count(), sel = (E().selPages ? E().selPages() : []).filter((i) => i >= 0 && i < n), curP = E().page();
+    const o = ls.get("pm-exp", { fmt: "jpg", dpi: 150 });
+    const ov = document.createElement("div"); ov.className = "modal3"; ov.id = "expimg";
+    ov.innerHTML = `<div class="pop3 center" role="dialog" aria-label="Save pages as pictures"><p>Save pages as pictures</p>
+      <label><input type="radio" name="exw" value="cur" checked> This page (${curP + 1})</label>
+      ${sel.length > 1 ? `<label><input type="radio" name="exw" value="sel"> Selected pages (${sel.length})</label>` : ""}
+      <label><input type="radio" name="exw" value="all"> All pages (${n})</label>
+      <div class="row" style="display:flex;gap:8px"><select id="exf" aria-label="Format"><option value="jpg">JPG (smaller)</option><option value="png">PNG (sharpest)</option></select>
+      <select id="exq" aria-label="Quality"><option value="110">Small</option><option value="150">Standard</option><option value="300">High (for printing)</option></select></div>
+      <p class="hint" id="exh"></p>
+      <div class="acts"><button type="button" data-x>Cancel</button>${native ? '<button type="button" data-sh>Share…</button>' : ""}<button type="button" class="p" data-ok>Save</button></div></div>`;
+    document.body.append(ov);
+    $("#exf", ov).value = o.fmt; $("#exq", ov).value = String(o.dpi);
+    const which = () => { const v = ov.querySelector("[name=exw]:checked").value; return v === "all" ? [...Array(n).keys()] : v === "sel" ? sel.slice().sort((a, b) => a - b) : [curP]; };
+    const hint = () => { const k = which().length; $("#exh", ov).textContent = k > 1 ? (native ? `${k} pictures` + " go to your Pictures folder (PaperMend)." : `${k} pictures, downloaded together as one .zip file.`) : native ? "The picture goes to your Pictures folder (PaperMend)." : ""; };
+    ov.querySelectorAll("input,select").forEach((x) => x.addEventListener("change", hint)); hint();
+    const close = () => ov.remove();
+    $("[data-x]", ov).onclick = close; ov.addEventListener("pointerdown", (e) => e.target === ov && close());
+    const go = async (share) => {
+      const list = which(), fmt = $("#exf", ov).value, dpi = +$("#exq", ov).value; ls.set("pm-exp", { fmt, dpi }); close();
+      const base = (E().fileName() || "document.pdf").replace(/(-edited)?\.pdf$/i, ""), pad = String(n).length;
+      const files = [];
+      try {
+        for (let k = 0; k < list.length; k++) {
+          st(`Making picture ${k + 1} of ${list.length}…`); await sleep(20);
+          files.push({ name: `${base}-page${String(list[k] + 1).padStart(pad, "0")}.${fmt}`, data: await pageImage(list[k], dpi, fmt) });
+        }
+        await deliver(files, fmt, share, base);
+      } catch (e) { st("Couldn't make the pictures: " + (e.message || e)); }
+    };
+    $("[data-ok]", ov).onclick = () => go(false);
+    const sh = $("[data-sh]", ov); sh && (sh.onclick = () => go(true));
+  }
+  async function deliver(files, fmt, share, base) {
+    const N = window.__native, mime = fmt === "png" ? "image/png" : "image/jpeg";
+    if (N) {
+      if (share) {
+        const uris = []; for (const f of files) uris.push((await N.toCache(f.name, f.data)).uri);
+        await N.SH.share({ title: base, files: uris, dialogTitle: "Share pictures" }); st(`Shared ${files.length} picture${files.length > 1 ? "s" : ""}`); return;
+      }
+      try {
+        for (let k = 0; k < files.length; k++) { st(`Saving ${k + 1} of ${files.length}…`); const c = await N.toCache(files[k].name, files[k].data); await N.PM.saveImage({ path: c.file, name: files[k].name, mime }); }
+        st(`Saved ${files.length} picture${files.length > 1 ? "s" : ""} to Pictures/PaperMend`); return;
+      } catch (e) { /* older Android: fall back to "Save as" */ }
+    }
+    if (files.length === 1) await E().download(files[0].name, files[0].data);
+    else await E().download(base + "-pictures.zip", window.__zip(files));
+  }
+  window.__exportImages = exportDialog;
+  const ext = $("#pg-ext");
+  if (ext) {
+    const b1 = document.createElement("button"); b1.id = "pg-img"; b1.textContent = "Save as pictures"; b1.onclick = exportDialog;
+    const b2 = document.createElement("button"); b2.id = "pg-scan"; b2.textContent = "Scan pages"; b2.onclick = () => open("insert");
+    ext.after(b1); $("#pg-ins").after(b2);
+  }
+
+  // ================= night mode =================
+  const night = (on) => { if (on == null) on = !document.documentElement.classList.contains("night"); document.documentElement.classList.toggle("night", on); ls.set("pm-night", on); const b = $("#nightb"); b && b.setAttribute("aria-pressed", on); st(on ? "Night mode on (only changes how pages look here, not the file)" : "Night mode off"); return on; };
+  ls.get("pm-night", false) && document.documentElement.classList.add("night");
+  window.__night = night;
+  const hdrSave = $("header #save");
+  if (hdrSave) { const nb = document.createElement("button"); nb.id = "nightb"; nb.title = "Night mode for reading"; nb.textContent = "☾ Night"; nb.setAttribute("aria-pressed", document.documentElement.classList.contains("night")); nb.onclick = () => night(); hdrSave.before(nb); }
+
+  // ================= remember the last page =================
+  let key = null, justOpened = false;
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "file" || !e.target.files || !e.target.files.length) return;
+    const fs = [...e.target.files]; key = fs.length === 1 ? fs[0].name + "|" + fs[0].size : null; justOpened = true;
+  }, true);
+  let saveT = 0;
+  const prevShow = window.__onShow;
+  window.__onShow = (...a) => {
+    prevShow && prevShow(...a);
+    if (!key) return;
+    const map = ls.get("pm-lastpage", {});
+    if (justOpened) {
+      justOpened = false;
+      const want = map[key] && map[key].p;
+      if (want > 0) setTimeout(() => { if (want < E().count() && E().page() === 0) { window.__goPage ? window.__goPage(want) : E().goto(want); st(`Back on page ${want + 1}, where you left off`); } }, 1100);
+      return;
+    }
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      const m = ls.get("pm-lastpage", {}); m[key] = { p: E().page(), t: Date.now() };
+      const ks = Object.keys(m); if (ks.length > 60) ks.sort((a, b) => m[a].t - m[b].t).slice(0, ks.length - 60).forEach((k) => delete m[k]);
+      ls.set("pm-lastpage", m);
+    }, 600);
+  };
+
+  // ================= where to find these =================
+  const empty = $("#empty");
+  if (empty) {
+    const d = document.createElement("div"); d.className = "dsk-acts";
+    d.innerHTML = `<button type="button" id="dscan">📷 Scan with camera</button><button type="button" id="dpics">🖼 Make a PDF from pictures</button>`;
+    empty.append(d); $("#dscan").onclick = () => open(); $("#dpics").onclick = pickPictures;
+  }
+  window.__v25 = { pickPictures, night, scan: open };
 })();
