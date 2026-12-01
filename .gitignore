@@ -1,0 +1,12 @@
+node_modules/
+web/*.b64
+app/www/
+app/android/app/src/main/assets/public/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/capacitor-cordova-android-plugins/build/
+app/android/local.properties
+*.jks
+*.keystore
+web/tests/__pycache__/

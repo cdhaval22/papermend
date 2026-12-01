@@ -1,0 +1,11 @@
+{
+  "name": "papermend-web",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Engines embedded in the PaperMend editor page (see make_assets.py)",
+  "dependencies": {
+    "mupdf": "1.28.1",
+    "tesseract.js-core": "6.1.1",
+    "@tesseract.js-data/eng": "1.0.0"
+  }
+}

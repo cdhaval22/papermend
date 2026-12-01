@@ -1,0 +1,10 @@
+{
+  "appId": "com.papermend.app",
+  "appName": "PaperMend",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

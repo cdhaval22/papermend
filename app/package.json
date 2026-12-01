@@ -1,0 +1,21 @@
+{
+  "name": "papermend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PaperMend - PDF editor for Android (Capacitor wrapper around the PaperMend web editor)",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "www": "node scripts/make-www.mjs",
+    "sync": "npm run www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

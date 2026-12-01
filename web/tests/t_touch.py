@@ -1,0 +1,26 @@
+exec(open('/mnt/user-data/outputs/source/tests/t_regress.py').read().split("async def part_a")[0])
+async def main():
+    async with async_playwright() as p:
+        br=await p.chromium.launch();ctx=await br.new_context(viewport={"width":390,"height":844},device_scale_factor=2,has_touch=True,is_mobile=True)
+        pg=await ctx.new_page();pg.on("pageerror",lambda e:print("PAGEERR",str(e)[:200]));await pg.add_init_script(STUB);await pg.goto("file://"+SRC);await pg.wait_for_timeout(4500)
+        await pg.set_input_files("#file",O+"resume-test.pdf");await pg.wait_for_selector("#viewer:not([hidden])");await pg.wait_for_timeout(1500)
+        cdp=await ctx.new_cdp_session(pg)
+        async def touch(x,y,dx,dy,hold):
+            await cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+            await pg.wait_for_timeout(hold)
+            for s in range(1,9):
+                await cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+dx*s/8,"y":y+dy*s/8}]});await pg.wait_for_timeout(16)
+            await cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]});await pg.wait_for_timeout(1600)
+        await mode(pg,"find")
+        await pg.evaluate("scrollTo(0,0)");await mode(pg,"edit");await pg.evaluate("document.querySelector('#fs').hidden=true");await pg.wait_for_timeout(300)
+        await js(pg,"#zi");await js(pg,"#zi");await pg.wait_for_timeout(900)
+        X,Y=await pg.evaluate("(()=>{for(const e of document.querySelectorAll('.bx')){const r=e.getBoundingClientRect();if(r.top>300&&r.bottom<innerHeight-60&&r.left>=0&&r.right<=innerWidth+400)return [Math.max(r.left+10,10),r.top+r.height/2]}return [200,500]})()")
+        st0=await st(pg);sy0=await pg.evaluate("scrollY")
+        print("   page taller than screen:",await pg.evaluate("document.scrollingElement.scrollHeight"),">",await pg.evaluate("innerHeight"))
+        await cdp.send("Input.synthesizeScrollGesture",{"x":X,"y":Y,"yDistance":-200,"gestureSourceType":"touch","speed":800});await pg.wait_for_timeout(1500)
+        print("1 quick swipe over text: status unchanged:",OK(await st(pg)==st0),"| page scrolled:",OK(await pg.evaluate("scrollY")!=sy0),"| editor not opened:",OK(not await pg.evaluate("!!window.__inlText()")))
+        await pg.evaluate("scrollTo(0,0)");await pg.wait_for_timeout(300);X,Y=await at(pg,200,111)
+        await touch(X,Y,40,30,520);print("2 press-and-hold then drag:",await st(pg),OK("Moved" in await st(pg)))
+        X,Y=await at(pg,200,111+20);await pg.touchscreen.tap(X,Y);await pg.wait_for_timeout(1200);print("3 tap opens editor:",OK(await pg.evaluate("!!window.__inlText()")))
+        await br.close()
+asyncio.run(main())
