@@ -1,0 +1,9 @@
+{
+  "name": "papermend-device-tests",
+  "private": true,
+  "type": "module",
+  "description": "Drives the PaperMend app on an Android emulator (GitHub Actions)",
+  "dependencies": {
+    "playwright": "1.64.1"
+  }
+}

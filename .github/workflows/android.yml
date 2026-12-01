@@ -96,3 +96,63 @@ jobs:
           path: |
             app/android/app/build/outputs/bundle/release/app-release.aab
             app/android/app/build/outputs/apk/release/app-release.apk
+
+  # Installs the test app on an Android emulator and drives it (tests/android/e2e.mjs).
+  # Results, screenshots and the phone's log are pushed to the "test-results" branch.
+  device-test:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: PaperMend-test-apk
+          path: apk
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Enable hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test tools
+        working-directory: tests/android
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install android
+
+      - name: Run the app on an Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          script: bash tests/android/run.sh
+
+      - name: Summary
+        if: always()
+        run: cat test-out/summary.md >> "$GITHUB_STEP_SUMMARY" || echo "no summary" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish results to the test-results branch
+        if: always()
+        run: |
+          cd test-out || exit 0
+          echo "Run ${{ github.run_number }} of ${{ github.sha }}" > RUN.txt
+          git init -q -b test-results
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Device test results for run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-results
