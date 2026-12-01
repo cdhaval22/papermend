@@ -1436,7 +1436,8 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   const PM = reg("PaperMend"), FS = reg("Filesystem"), SH = reg("Share"), APP = reg("App");
   // write bytes into the app cache in pieces (base64 over the bridge)
   async function toCache(name, bytes) {
-    const path = "out/" + Date.now() + "-" + name.replace(/[^A-Za-z0-9._ -]/g, "_"), CH = 3 * 1024 * 1024;
+    // each file in its own folder, so it keeps its real name when shared
+    const path = "out/" + Date.now() + "/" + name.replace(/[^A-Za-z0-9._ -]/g, "_"), CH = 3 * 1024 * 1024;
     let uri = null;
     for (let i = 0; i < bytes.length || i === 0; i += CH) {
       const part = bytes.subarray(i, Math.min(bytes.length, i + CH)); let s = "";
