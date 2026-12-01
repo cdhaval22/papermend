@@ -11,5 +11,5 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 python3 build.py "$OUT/index.html"
 cp -r lang "$OUT/lang"
 # point the in-app "source code" link at this repository (AGPL)
-if [ -n "${SOURCE_URL:-}" ]; then sed -i "s#https://github.com/papermend/papermend#${SOURCE_URL}#g" "$OUT/index.html"; fi
+if [ -n "${SOURCE_URL:-}" ]; then sed -i "s#https://github.com/cdhaval22/papermend#${SOURCE_URL}#g" "$OUT/index.html"; fi
 echo "Editor page ready in app/www"
