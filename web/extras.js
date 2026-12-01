@@ -222,6 +222,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     restyle(); init = state();
     const k = pg.offsetWidth / info.W;
     if (matchMedia("(pointer:coarse)").matches && size() * k < 10) {
+      window.__zBefore == null && window.__ed && (window.__zBefore = window.__ed.zoom());
       let steps = Math.min(3, Math.ceil(Math.log(11 / (size() * k)) / Math.log(1.5)));
       while (steps-- > 0) $("#zi") && $("#zi").click();
       setTimeout(() => { layout(); ov.scrollIntoView({ block: "center", inline: "start" }); const sc = $("#scr"); if (sc) sc.scrollLeft = Math.max(0, sc.scrollLeft - 12); place(); }, 420);
@@ -1639,11 +1640,13 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   }
   function goHome() { body.classList.add("m-home"); snack.classList.remove("show"); closeAll(); drawBar(); drawHome(); scrollTo(0, 0); }
   // the editor zooms in to edit small text on a phone; go back to the earlier zoom when editing ends
-  let zBefore = null;
+  // (the editor records the zoom it started from in window.__zBefore before zooming in)
   new MutationObserver(() => {
     const open = body.classList.contains("inl-open");
-    if (open && zBefore == null) zBefore = E().zoom();
-    else if (!open && zBefore != null) { const z = zBefore; zBefore = null; root.classList.contains("m") && Math.abs(E().zoom() - z) > 0.01 && setTimeout(() => E().zoom(z), 350); }
+    if (!open && window.__zBefore != null) {
+      const z = window.__zBefore; window.__zBefore = null;
+      root.classList.contains("m") && Math.abs(E().zoom() - z) > 0.01 && setTimeout(() => { E().zoom(z); const sc = $("#scr"); sc && (sc.scrollLeft = 0); }, 350);
+    }
   }).observe(body, { attributes: true, attributeFilter: ["class"] });
   function leaveHome() { body.classList.remove("m-home"); drawBar(); }
   window.__mBack = () => {
