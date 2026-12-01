@@ -5,6 +5,12 @@ set -x
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/test-out"; mkdir -p "$OUT/shots"
 adb wait-for-device
+# let the phone finish starting up, and keep "app isn't responding" pop-ups from covering the screen
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 40
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb shell getprop ro.build.version.release > "$OUT/android-version.txt"
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName > "$OUT/webview-version.txt" || true
 adb install -r -g "$ROOT/apk/app-debug.apk" > "$OUT/install.txt" 2>&1

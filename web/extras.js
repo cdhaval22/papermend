@@ -1431,7 +1431,9 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   const $ = (s) => document.querySelector(s), st = (t) => { const s = $("#st"); if (s) s.textContent = t; };
   document.documentElement.classList.add("native");
-  const PM = C.registerPlugin("PaperMend"), FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share"), APP = C.registerPlugin("App");
+  // without the @capacitor/core JavaScript, talk to plugins through the native bridge directly
+  const reg = (name) => (C.registerPlugin ? C.registerPlugin(name) : new Proxy({}, { get: (_, m) => (m === "then" ? undefined : m === "addListener" ? (ev, cb) => C.addListener(name, ev, cb) : (opts) => C.nativePromise(name, m, opts || {})) }));
+  const PM = reg("PaperMend"), FS = reg("Filesystem"), SH = reg("Share"), APP = reg("App");
   // write bytes into the app cache in pieces (base64 over the bridge)
   async function toCache(name, bytes) {
     const path = "out/" + Date.now() + "-" + name.replace(/[^A-Za-z0-9._ -]/g, "_"), CH = 3 * 1024 * 1024;
