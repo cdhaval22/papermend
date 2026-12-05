@@ -1583,7 +1583,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   function openMenu() {
     const items = [["save", "Save a copy", () => press("#save")], ...(native ? [["share", "Share", () => { press("#save"); setTimeout(() => press("#svshare"), 60); }]] : []),
       ["print", "Print", () => press("#pg-print")], ["photo_library", "Save pages as pictures", () => window.__exportImages && window.__exportImages()],
-      ["dark_mode", root.classList.contains("night") ? "Night mode: on" : "Night mode: off", () => window.__night && window.__night()], ["description", "Document details", () => press("#save")], ["info", "Help and about", () => press("#help")]];
+      ["dark_mode", root.classList.contains("night") ? "Night mode: on" : "Night mode: off", () => window.__night && window.__night()], ["description", "Document details", () => window.__docInfo ? window.__docInfo() : press("#save")], ["info", "Help and about", () => press("#help")]];
     menu.innerHTML = items.map(([i, t], k) => `<button type="button" role="menuitem" data-k="${k}">${ic(i)}<span>${t}</span></button>`).join("");
     menu.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { closeAll(); items[+b.dataset.k][2](); }));
     scrim.classList.add("show"); menu.classList.add("show");
@@ -1609,6 +1609,24 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   // ---- keyboard: keep the text toolbar above it
   const vv = window.visualViewport;
   vv && vv.addEventListener("resize", () => root.style.setProperty("--kb", Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px"));
+  // ---- keep the text being edited above the keyboard and the text toolbar
+  function keepVisible() {
+    if (!root.classList.contains("m") || !body.classList.contains("inl-open")) return;
+    const ov = $("#inl"); if (!ov || ov.hidden) return;
+    const r = ov.getBoundingClientRect(), tb = $("#itb"), bar = $("#mbar");
+    const visBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const tbTop = tb && !tb.hidden && tb.offsetHeight ? tb.getBoundingClientRect().top : visBottom;
+    const limit = Math.min(visBottom, tbTop) - 16, top = (bar ? bar.getBoundingClientRect().bottom : 0) + 12;
+    let dy = 0;
+    if (r.bottom > limit) dy = Math.min(r.bottom - limit, r.top - top);
+    else if (r.top < top) dy = r.top - top;
+    if (Math.abs(dy) > 2) scrollBy({ top: dy, behavior: "smooth" });
+  }
+  const kv = () => { clearTimeout(kv.t); kv.t = setTimeout(keepVisible, 120); };
+  vv && vv.addEventListener("resize", kv);
+  addEventListener("resize", kv);
+  new MutationObserver(() => { if (body.classList.contains("inl-open")) { setTimeout(keepVisible, 350); setTimeout(keepVisible, 800); } }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  window.__keepVisible = keepVisible;
 
   // ---- home screen with recent files
   const empty = $("#empty"), home = document.createElement("div"); home.id = "mhome"; empty.append(home);
@@ -2202,6 +2220,14 @@ html.m .dsk-acts{display:none}
     track = stream.getVideoTracks()[0]; video.srcObject = stream;
     try { await video.play(); } catch {}
     let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch {}
+    // ask for the camera's real resolution (phones often start lower) and keep focusing
+    try {
+      const want = { advanced: [] };
+      if (caps.width && caps.height && caps.width.max) { want.width = { ideal: Math.min(caps.width.max, 4096) }; want.height = { ideal: Math.min(caps.height.max, 4096) }; }
+      if (caps.focusMode && caps.focusMode.includes("continuous")) want.advanced.push({ focusMode: "continuous" });
+      if (!want.advanced.length) delete want.advanced;
+      await track.applyConstraints(want);
+    } catch {}
     const tb = $("[data-a=torch]", S); tb.hidden = !caps.torch; tb.classList.remove("on");
     msg("cam", "Fit the page in the frame");
     clearInterval(loopT); loopT = setInterval(live, 350);
@@ -2219,18 +2245,39 @@ html.m .dsk-acts{display:none}
     g.fillStyle = "rgba(176,198,255,.2)"; g.fill(); g.lineWidth = 3 * devicePixelRatio; g.strokeStyle = "#b0c6ff"; g.stroke();
     msg("cam", "Page found. Hold steady and tap the button");
   }
+  // tiny grey copy of a picture, to compare two pictures of the same scene
+  function sig(src, turns) {
+    const c = rotated(small(src, 48).c, turns), g = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, out = new Float32Array(c.width * c.height);
+    for (let i = 0; i < out.length; i++) out[i] = g[i * 4] * 0.3 + g[i * 4 + 1] * 0.59 + g[i * 4 + 2] * 0.11;
+    return { w: c.width, h: c.height, d: out };
+  }
+  function diff(a, b) {
+    if (Math.abs(a.w / a.h - b.w / b.h) > 0.08) return 1e9;
+    const w = Math.min(a.w, b.w), h = Math.min(a.h, b.h); let s = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) s += Math.abs(a.d[Math.floor((y * a.h) / h) * a.w + Math.floor((x * a.w) / w)] - b.d[Math.floor((y * b.h) / h) * b.w + Math.floor((x * b.w) / w)]);
+    return s / (w * h);
+  }
   async function grab() {
-    const vw = video.videoWidth, vh = video.videoHeight;
+    const vw = video.videoWidth, vh = video.videoHeight, frame = small(video, 99999).c;
     let c = null;
-    // a full-resolution photo when the device offers it, otherwise the video frame
+    // a full-resolution photo when the device offers one; turned the same way as the preview
     try {
       if (window.ImageCapture && track) {
-        const blob = await Promise.race([new ImageCapture(track).takePhoto(), sleep(6000).then(() => null)]);
-        if (blob) { const p = await decode(blob); if ((p.width > p.height) === (vw > vh) && p.width * p.height > vw * vh) c = p; }
+        const ic = new ImageCapture(track);
+        let pc = {}; try { pc = await ic.getPhotoCapabilities(); } catch {}
+        try { const cp = track.getCapabilities ? track.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes("single-shot")) { await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] }); await sleep(450); } } catch {}
+        const opts = pc.imageWidth && pc.imageWidth.max ? { imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max } : undefined;
+        const blob = await Promise.race([ic.takePhoto(opts).catch(() => ic.takePhoto()), sleep(8000).then(() => null)]);
+        if (blob) {
+          const p = await decode(blob), ref = sig(frame, 0);
+          let best = null;
+          for (const t of [0, 1, 3, 2]) { const d = diff(sig(p, t), ref); if (!best || d < best.d) best = { t, d }; }
+          if (best && best.d < 40 && p.width * p.height > vw * vh) c = rotated(p, best.t);
+        }
       }
     } catch {}
-    if (!c) { const { c: f } = small(video, 99999); c = f; }
-    return c;
+    try { const cp = track && track.getCapabilities ? track.getCapabilities() : {}; cp.focusMode && cp.focusMode.includes("continuous") && track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+    return c || frame;
   }
   async function addPhoto(c, goCrop = true) {
     const q = findSheet(c);
@@ -2241,28 +2288,29 @@ html.m .dsk-acts{display:none}
   }
   // ---- corner adjusting
   const cropBox = $(".crop", S), cropCv = $(".crop canvas", S), poly = $(".crop polygon", S), lens = $(".lens", S);
-  let handles = [];
+  let handles = [], cropScale = 1;
   function openCrop(p) {
     cur = p; show("crop");
     const view = $("[data-s=crop] .view", S), vr = view.getBoundingClientRect();
-    const s = Math.min((vr.width - 32) / p.src.width, (vr.height - 32) / p.src.height, 1);
-    cropCv.width = Math.round(p.src.width * s); cropCv.height = Math.round(p.src.height * s);
-    cropCv.getContext("2d").drawImage(p.src, 0, 0, cropCv.width, cropCv.height);
-    cropCv.style.width = cropCv.width + "px"; cropCv.style.height = cropCv.height + "px";
+    const s = Math.min((vr.width - 32) / p.src.width, (vr.height - 32) / p.src.height, 1), dpr = Math.min(3, devicePixelRatio || 1);
+    const cw = Math.round(p.src.width * s), chh = Math.round(p.src.height * s);
+    cropCv.width = Math.min(p.src.width, Math.round(cw * dpr)); cropCv.height = Math.min(p.src.height, Math.round(chh * dpr));
+    const cg = cropCv.getContext("2d"); cg.imageSmoothingQuality = "high"; cg.drawImage(p.src, 0, 0, cropCv.width, cropCv.height);
+    cropCv.style.width = cw + "px"; cropCv.style.height = chh + "px"; cropScale = cw / p.src.width;
     handles.forEach((h) => h.remove());
     handles = p.quad.map((_, i) => { const h = document.createElement("div"); h.className = "h"; h.dataset.i = i; cropBox.append(h); dragH(h); return h; });
-    msg("crop", p.found ? "" : "Drag the corners to the edges of the page");
+    msg("crop", p.found ? `Photo ${p.src.width} × ${p.src.height}` : "Drag the corners to the edges of the page");
     drawQuad();
   }
   function drawQuad() {
-    const s = cropCv.width / cur.src.width;
+    const s = cropScale;
     cur.quad.forEach(([x, y], i) => { handles[i].style.left = x * s + "px"; handles[i].style.top = y * s + "px"; });
     poly.setAttribute("points", cur.quad.map(([x, y]) => `${x * s},${y * s}`).join(" "));
   }
   function dragH(h) {
     h.addEventListener("pointerdown", (e) => {
       e.preventDefault(); h.setPointerCapture(e.pointerId);
-      const i = +h.dataset.i, s = cropCv.width / cur.src.width, r0 = cropCv.getBoundingClientRect(), p0 = cur.quad[i].slice(), sx = e.clientX, sy = e.clientY;
+      const i = +h.dataset.i, s = cropScale, r0 = cropCv.getBoundingClientRect(), p0 = cur.quad[i].slice(), sx = e.clientX, sy = e.clientY;
       const lg = $("canvas", lens).getContext("2d");
       const move = (ev) => {
         const x = Math.max(0, Math.min(cur.src.width, p0[0] + (ev.clientX - sx) / s)), y = Math.max(0, Math.min(cur.src.height, p0[1] + (ev.clientY - sy) / s));
@@ -2292,9 +2340,11 @@ html.m .dsk-acts{display:none}
     await render(p); paintFx(p);
   }
   function paintFx(p) {
-    const view = $("[data-s=fx] .view", S).getBoundingClientRect(), s = Math.min((view.width - 24) / p.out.width, (view.height - 24) / p.out.height, 1);
-    fxCv.width = Math.round(p.out.width * s); fxCv.height = Math.round(p.out.height * s);
-    fxCv.getContext("2d").drawImage(p.out, 0, 0, fxCv.width, fxCv.height);
+    const view = $("[data-s=fx] .view", S).getBoundingClientRect(), s = Math.min((view.width - 24) / p.out.width, (view.height - 24) / p.out.height, 1), dpr = Math.min(3, devicePixelRatio || 1);
+    const cw = Math.round(p.out.width * s), chh = Math.round(p.out.height * s);
+    fxCv.width = Math.min(p.out.width, Math.round(cw * dpr)); fxCv.height = Math.min(p.out.height, Math.round(chh * dpr));
+    const g = fxCv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(p.out, 0, 0, fxCv.width, fxCv.height);
+    fxCv.style.width = cw + "px"; fxCv.style.height = chh + "px";
   }
   function keepCur() { if (cur && !pages.includes(cur)) pages.push(cur); updThumb(); }
   function drawList() {
@@ -2502,4 +2552,89 @@ html.m .dsk-acts{display:none}
     empty.append(d); $("#dscan").onclick = () => open(); $("#dpics").onclick = pickPictures;
   }
   window.__v25 = { pickPictures, night, scan: open };
+})();
+
+// ---- v26: when a page is only a picture, offer to read its text (OCR) right there
+(function v26() {
+  if (!window.__ed || !document.querySelector("#pg-ocr") || !document.querySelector("#st")) return setTimeout(v26, 100);
+  const $ = (s) => document.querySelector(s), root = document.documentElement;
+  const css = document.createElement("style");
+  css.textContent = `
+#ocrhint{position:fixed;left:50%;transform:translateX(-50%);top:118px;z-index:70;width:max-content;max-width:min(600px,calc(100vw - 24px));box-sizing:border-box;background:var(--sf,#fff);color:var(--tx,#111);border:1px solid var(--ln,#ccc);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;line-height:1.35}
+#ocrhint[hidden]{display:none}
+#ocrhint .b{display:flex;gap:6px;margin-left:auto;align-items:center}
+#ocrhint button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--ln,#ccc);background:transparent;color:inherit;cursor:pointer}
+#ocrhint button.p{background:#1a5fd6;border-color:#1a5fd6;color:#fff}
+#ocrhint button.x{border:0;padding:7px 9px}
+html.m #ocrhint{top:auto;bottom:calc(var(--navh,80px) + var(--sb,0px) + 12px);border-radius:16px;font-size:15px;width:calc(100vw - 24px);background:var(--m-sc,#eef0f8);border:0}
+html.m #ocrhint button{min-height:44px;padding:0 16px;border-radius:22px}
+html.m #ocrhint .b{margin-left:0;width:100%;justify-content:flex-end}`;
+  document.head.append(css);
+  const bar = document.createElement("div");
+  bar.id = "ocrhint"; bar.hidden = true; bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>This page is a picture with no text yet. Read its text to edit it.</span><div class="b"><button type="button" class="x" data-o="x" aria-label="Dismiss">✕</button><button type="button" data-o="all">All pages</button><button type="button" class="p" data-o="cur">Read this page</button></div>`;
+  document.body.append(bar);
+  const isMsg = (t) => /picture with no text yet/.test(t || "");
+  const key = () => (window.__docVer || 0) + ":" + window.__ed.page();
+  let dismissed = null;
+  const show = () => {
+    if (dismissed === key()) return;
+    bar.hidden = false;
+    setTimeout(() => { const s = $("#msnack"); s && s.classList.remove("show"); }, 0);
+  };
+  new MutationObserver(() => { isMsg($("#st").textContent) ? show() : (bar.hidden = true); }).observe($("#st"), { childList: true, characterData: true, subtree: true });
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-o]"); if (!b) return;
+    bar.hidden = true;
+    if (b.dataset.o === "x") { dismissed = key(); return; }
+    $("#pg-ocr").click();
+    const sel = $("#ocsel"); if (sel) sel.value = b.dataset.o;
+    const sk = $("#ocskip"); sk && (sk.checked = true);
+    setTimeout(() => $("#oco").click(), 30);
+  });
+  // leaving edit mode or the document hides it
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-m], #mnav button, #mback")) bar.hidden = true; }, true);
+  window.__ocrHint = { show, bar };
+})();
+
+// ---- v26: Document details, its own sheet (not the Save dialog)
+(function details() {
+  if (!window.__ed || !window.__ed.meta) return setTimeout(details, 100);
+  const $ = (s, r = document) => r.querySelector(s), E = () => window.__ed;
+  const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pdfDate = (d) => {
+    const m = /D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(d || ""); if (!m) return "";
+    try { return new Date(+m[1], (+m[2] || 1) - 1, +m[3] || 1, +m[4] || 0, +m[5] || 0).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return d; }
+  };
+  const paper = (w, h) => {
+    const a = Math.min(w, h), b = Math.max(w, h), near = (x, y) => Math.abs(a - x) < 3 && Math.abs(b - y) < 3;
+    const name = near(595, 842) ? "A4" : near(612, 792) ? "Letter" : near(612, 1008) ? "Legal" : near(420, 595) ? "A5" : near(842, 1191) ? "A3" : "";
+    return `${(w / 72 * 25.4).toFixed(0)} × ${(h / 72 * 25.4).toFixed(0)} mm${name ? " (" + name + (w > h ? ", landscape" : "") + ")" : ""}`;
+  };
+  const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+  function open() {
+    if (!E().count()) return;
+    const m = E().meta(), name = ((E().fileName && E().fileName()) || m.name || "").replace(/-edited(?=\.pdf$)/i, "");
+    const ov = document.createElement("div"); ov.className = "modal3"; ov.id = "docinfo";
+    const row = (k, v) => (v ? `<div class="di-r"><span>${k}</span><b>${esc(v)}</b></div>` : "");
+    ov.innerHTML = `<div class="pop3 center" role="dialog" aria-label="Document details"><p>Document details</p>
+      <div class="di">${row("File", name)}${row("Pages", String(m.pages))}${row("Page size", paper(m.w, m.h))}<div class="di-r"><span>File size</span><b id="disz">…</b></div>
+      ${row("PDF version", m.format)}${row("Password", m.locked ? "Yes" : "")}${row("Created", pdfDate(m.created))}${row("Changed", pdfDate(m.modified))}${row("Made with", [m.creator, m.producer].filter(Boolean).join(" · "))}</div>
+      <label>Title <input id="dititle" value="${esc(m.title)}"></label><label>Author <input id="diauthor" value="${esc(m.author)}"></label>
+      <label>Subject <input id="disubject" value="${esc(m.subject)}"></label><label>Keywords <input id="dikw" value="${esc(m.keywords)}" placeholder="separated by commas"></label>
+      <div class="acts"><button type="button" data-x>Close</button><button type="button" class="p" data-ok>Apply</button></div></div>`;
+    document.body.append(ov);
+    if (!$("#distyle")) { const st = document.createElement("style"); st.id = "distyle"; st.textContent = "#docinfo .di{display:grid;gap:4px;margin:0 0 12px;font-size:14px}#docinfo .di-r{display:flex;justify-content:space-between;gap:16px}#docinfo .di-r span{opacity:.7}#docinfo .di-r b{font-weight:500;text-align:right;word-break:break-word}#docinfo label{display:grid;gap:4px;margin:6px 0}#docinfo input{width:100%;box-sizing:border-box}"; document.head.append(st); }
+    setTimeout(() => { try { $("#disz").textContent = kb(E().snap().length); } catch { $("#disz").textContent = "?"; } }, 30);
+    const close = () => ov.remove();
+    $("[data-x]", ov).onclick = close; ov.addEventListener("pointerdown", (e) => e.target === ov && close());
+    ov.addEventListener("keydown", (e) => e.key === "Escape" && close());
+    $("[data-ok]", ov).onclick = () => {
+      const v = { Title: $("#dititle").value, Author: $("#diauthor").value, Subject: $("#disubject").value, Keywords: $("#dikw").value };
+      const was = { Title: m.title, Author: m.author, Subject: m.subject, Keywords: m.keywords };
+      if (JSON.stringify(v) !== JSON.stringify(was)) { E().setMeta(v); const s = $("#st"); s && (s.textContent = "Details updated. They're kept when you save the file."); }
+      close();
+    };
+  }
+  window.__docInfo = open;
 })();

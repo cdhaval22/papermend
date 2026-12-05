@@ -10013,9 +10013,69 @@ function Bo(o, n) {
     (ue = n ? Math.min(ue, j.countPages() - 1) : 0),
     Ke());
 }
+// what a page's font descriptors say about each font: family, weight, italic.
+// Needed for fonts whose own name says little: Type 3 fonts from Chrome/Google Docs/Canva ("Type3 (9 0 R)"),
+// and fonts named "...-Regular" that are really bold.
+const WN = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" };
+function fontDescs(page) {
+  const m = new Map();
+  try {
+    const val = (d, k) => { try { const v = d.get(k); return v && !v.isNull() ? v : null; } catch { return null; } };
+    const one = (ref) => {
+      const f = ref.isIndirect && ref.isIndirect() ? ref.resolve() : ref;
+      if (!f || !f.isDictionary()) return;
+      const sub = (val(f, "Subtype") || { asName: () => "" }).asName(), bf = val(f, "BaseFont"), base = bf ? bf.asName() : "";
+      let fd = val(f, "FontDescriptor");
+      if (!fd && sub === "Type0") { const dfs = val(f, "DescendantFonts"); const d0 = dfs && dfs.isArray() && dfs.length ? dfs.get(0) : null; fd = d0 ? val(d0.isIndirect() ? d0.resolve() : d0, "FontDescriptor") : null; }
+      if (fd && fd.isIndirect()) fd = fd.resolve();
+      const fam0 = fd && val(fd, "FontFamily"), fname = fd && val(fd, "FontName");
+      const weight = fd && val(fd, "FontWeight") ? fd.get("FontWeight").asNumber() : 0;
+      const flags = fd && val(fd, "Flags") ? fd.get("Flags").asNumber() : 0, ang = fd && val(fd, "ItalicAngle") ? fd.get("ItalicAngle").asNumber() : 0;
+      const nm = (base || (fname ? fname.asName() : "")).replace(/^[A-Z]{6}\+/, "");
+      const fam = fam0 ? (fam0.isString() ? fam0.asString() : fam0.asName()) : nm.replace(/[-,].*$/, "");
+      const nameW = /black|heavy/i.test(nm) ? 900 : /extra ?bold|ultra ?bold/i.test(nm) ? 800 : /semi ?bold|demi/i.test(nm) ? 600 : /bold/i.test(nm) ? 700 : /medium/i.test(nm) ? 500 : 0;
+      const w = weight || nameW || (flags & 262144 ? 700 : 400), it = ang !== 0 || !!(flags & 64) || /italic|oblique/i.test(nm);
+      // a name the font matcher understands, e.g. "DMSans-SemiBoldItalic"
+      const synth = fam ? fam.replace(/\s+/g, "") + "-" + (WN[Math.round(w / 100) * 100] || "Regular").replace(/^Regular$/, it ? "" : "Regular") + (it ? "Italic" : "") : "";
+      const rec = { fam, w, it, synth: synth.replace(/-$/, ""), t3: sub === "Type3" };
+      if (f.isIndirect && ref.isIndirect && ref.isIndirect()) m.set("Type3 (" + ref.asIndirect() + " 0 R)", rec);
+      nm && !m.has(nm) && m.set(nm, rec);
+    };
+    const walk = (res, depth) => {
+      if (!res || depth > 3) return;
+      if (res.isIndirect && res.isIndirect()) res = res.resolve();
+      const fonts = val(res, "Font"); fonts && fonts.isDictionary() && fonts.forEach((v) => { try { one(v); } catch {} });
+      const xo = val(res, "XObject");
+      xo && xo.isDictionary() && xo.forEach((v) => { try { const x = v.isIndirect() ? v.resolve() : v; const st = val(x, "Subtype"); if (st && st.asName() === "Form") walk(val(x, "Resources"), depth + 1); } catch {} });
+    };
+    walk(page.getObject().getInheritable("Resources"), 0);
+  } catch {}
+  return m;
+}
+// letters drawn both filled and outlined ("fake bold", text render mode 2): Word, some printers and PDF makers
+function strokedGlyphs(page) {
+  const filled = new Set(), both = new Set();
+  try {
+    const key = (x, y) => Math.round(x * 4) + "|" + Math.round(y * 4);
+    const pts = (text, m, out, need) => text.walk({ showGlyph(f, t) { const x = m[0] * t[4] + m[2] * t[5] + m[4], y = m[1] * t[4] + m[3] * t[5] + m[5], k = key(x, y); if (!need || need.has(k)) out.add(k); } });
+    const dev = new ie({ fillText(t, m) { try { pts(t, m, filled); } catch {} }, strokeText(t, st, m) { try { pts(t, m, both, filled); } catch {} } });
+    page.run(dev, [1, 0, 0, 1, 0, 0]);
+    try { dev.close(); } catch {}
+    both.key = key;
+  } catch {}
+  return both;
+}
 function Ei(o) {
   let n = [],
     r;
+  const SB = strokedGlyphs(o), FD = fontDescs(o), fdOf = (nm) => FD.get(nm) || FD.get((nm || "").replace(/^[A-Z]{6}\+/, ""));
+  // correct bold/italic/family from the descriptor (keeps everything else as MuPDF reports it)
+  const fix = (s) => {
+    const d = fdOf(s.f); if (!d) return;
+    if (d.w >= 600) s.bold = true;
+    if (d.it) s.it = true;
+    if (d.t3) { s.f = d.synth || s.f; s.fo = null; }
+  };
   return (
     o.toStructuredText("preserve-whitespace").walk({
       beginLine(e) {
@@ -10034,6 +10094,8 @@ function Ei(o) {
         };
       },
       onChar(e, f, p, d, l, g) {
+        const fb = SB.size > 0 && SB.has(SB.key(f[0], f[1]));
+        Rk.fb = fb; fb && !p.isBold() && (r.fake = !0);
         (r.t || ((r.ox = f[0]), (r.oy = f[1])),
           r.fo || (r.fo = p),
           Rk(r, e, p, d, g, l),
@@ -10044,10 +10106,16 @@ function Ei(o) {
           (r.col = g),
           (r.ser = p.isSerif()),
           (r.mono = p.isMono()),
-          (r.bold = p.isBold()));
+          (r.bold = p.isBold() || fb));
       },
       endLine() {
-        r.t.trim() && ((r.fam = fm(r.f, Cc(r.f, r.fo), 1)), r.sty.forEach((s) => (s.fam = fm(s.f, Cc(s.f, s.fo), 1))), n.push(r));
+        if (r.t.trim()) {
+          r.sty.forEach(fix);
+          const d = fdOf(r.f);
+          r.fake && r.bold && r.fo && !r.fo.isBold() && (r.fo = null);
+          if (d) { d.w >= 600 && (r.bold = !0); d.it && (r.it = !0); d.t3 && ((r.f = d.synth || r.f), (r.fo = null)); }
+          (r.fam = fm(r.f, Cc(r.f, r.fo), 1)), r.sty.forEach((s) => (s.fam = fm(s.f, Cc(s.f, s.fo), 1))), n.push(r);
+        }
       },
     }),
     n
@@ -10263,7 +10331,7 @@ var Me = 1,
   Pi = () =>
     Ce.length || pe === "add"
       ? er[pe]
-      : "No selectable text on this page (scanned? needs OCR)",
+      : "This page is a picture with no text yet. Read its text (OCR) to edit it.",
   yi = (o) => (
     (o = o || [0]),
     o.length >= 4
@@ -13460,7 +13528,8 @@ async function tl(o) {
 }
 h("#pg-ocr").onclick = () => {
   ((h("#ocsel").innerHTML =
-    '<option value="all">All pages</option>' +
+    `<option value="cur">This page (${ue + 1})</option>` +
+    '<option value="all" selected>All pages</option>' +
     (He.size
       ? `<option value="sel" selected>Selected pages (${He.size})</option>`
       : "")),
@@ -13474,7 +13543,9 @@ h("#occ").onclick = () => {
 };
 h("#oco").onclick = async () => {
   let o =
-      h("#ocsel").value === "sel" && He.size
+      h("#ocsel").value === "cur"
+        ? [ue]
+        : h("#ocsel").value === "sel" && He.size
         ? [...He].sort((d, l) => d - l)
         : [...Array(j.countPages()).keys()],
     n = h("#ocskip").checked,
@@ -13528,14 +13599,15 @@ h("#oco").onclick = async () => {
 
 // ---- style runs (keep bold labels, mixed colours etc. when editing/moving a line)
 function Rk(r, ch, f, sz, col, q) {
-  const key = f.getName() + "|" + sz + "|" + col.join(",") + "|" + f.isBold() + "|" + f.isItalic();
+  const B = f.isBold() || !!Rk.fb, key = f.getName() + "|" + sz + "|" + col.join(",") + "|" + B + "|" + f.isItalic();
   let si;
   if (ch === " " && r.sk.length) si = r.sk[r.sk.length - 1];
   else {
     si = r.sty.findIndex((s) => s.key === key);
     if (si < 0) {
       si = r.sty.length;
-      r.sty.push({ key, fo: f, f: f.getName(), s: sz, col, bold: f.isBold(), it: f.isItalic() });
+      // fake bold (outlined letters): the font itself is regular, so don't reuse it or the boldness is lost
+      r.sty.push({ key, fo: B && !f.isBold() ? null : f, f: f.getName(), s: sz, col, bold: B, it: f.isItalic() });
     }
   }
   (r.sk.push(si), r.xs.push([q[0], q[2]]));
@@ -13955,6 +14027,18 @@ Object.assign(window.__ed, {
 // ---- v23: stamps, bookmarks, form tools, page size
 const toMediaBox = (pg) => { const o = pg.getObject(); let mb = o.getInheritable("MediaBox"); return mb && !mb.isNull() ? [0, 1, 2, 3].map((i) => mb.get(i).asNumber()) : [0, 0, 612, 792]; };
 Object.assign(window.__ed, {
+  // document details (title, author, ... and facts about the file)
+  meta() {
+    const g = (k) => { try { return j.getMetaData(k) || ""; } catch { return ""; } };
+    let b = [0, 0, 0, 0]; try { b = j.loadPage(ue).getBounds(); } catch {}
+    return { title: g("info:Title"), author: g("info:Author"), subject: g("info:Subject"), keywords: g("info:Keywords"), creator: g("info:Creator"), producer: g("info:Producer"),
+      created: g("info:CreationDate"), modified: g("info:ModDate"), format: g("format"), encryption: g("encryption"), pages: j.countPages(), w: b[2] - b[0], h: b[3] - b[1], name: Fo, locked: !!Lo };
+  },
+  setMeta(m) {
+    (window.__docVer = (window.__docVer || 0) + 1, Le.push(kt())), (Ot = []);
+    for (const [k, v] of Object.entries(m)) j.setMetaData("info:" + k, v);
+    capUndo();
+  },
   stampAdd(rect, name, rgb) {
     return cn((pg) => yr(pg, "Stamp", (a) => { (a.setRect(rect), a.setIcon(name), rgb && a.setColor(rgb)); }), "Stamp added. Use Select / move to move or resize it. Save when done."), !0;
   },

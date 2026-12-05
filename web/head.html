@@ -225,6 +225,7 @@ html.m #mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;lef
 #mnav .pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;transition:background .2s}
 #mnav button.on{color:var(--m-on)}#mnav button.on .pill{background:var(--m-sec);color:var(--m-onsec)}
 html.m body.inl-open #mnav,html.m body.m-home #mnav{display:none}
+html.m body.inl-open{padding-bottom:75vh}
 html.m body.m-home{padding-bottom:var(--sb)}
 /* snackbar and page chip */
 html.m #msnack{display:block;position:fixed;left:12px;right:12px;top:calc(var(--abh) + var(--stp) + 6px);z-index:96;background:var(--m-inv);color:var(--m-oninv);border-radius:8px;padding:13px 16px;font-size:14px;line-height:20px;box-shadow:0 3px 10px rgba(0,0,0,.25);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .2s}
