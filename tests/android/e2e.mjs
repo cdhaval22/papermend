@@ -157,7 +157,7 @@ await step("OCR a scanned page in German", async () => {
   await page.evaluate(() => document.querySelector("#pg-ocr").click());
   await page.selectOption("#oclang", "deu");
   await page.evaluate(() => document.querySelector("#oco").click());
-  await page.waitForFunction(() => /Read \d+ words|No text|failed|isn't available/i.test(document.querySelector("#st").textContent + document.querySelector("#ocs").textContent), null, { timeout: 300000 });
+  await page.waitForFunction(() => /Read \d+ words|No text was found|failed|isn't available/i.test(document.querySelector("#st").textContent + document.querySelector("#ocs").textContent), null, { timeout: 300000 });
   const s = (await st()) + " | " + (await page.evaluate(() => document.querySelector("#ocs").textContent));
   if (!/Read \d+ words/.test(s)) throw new Error(s);
   await page.evaluate(() => document.querySelector("#occ").click());

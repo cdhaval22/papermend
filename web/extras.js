@@ -2276,7 +2276,7 @@ html.m .dsk-acts{display:none}
         let pc = {}; try { pc = await ic.getPhotoCapabilities(); } catch {}
         try { const cp = track.getCapabilities ? track.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes("single-shot")) { await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] }); await sleep(450); } } catch {}
         const opts = pc.imageWidth && pc.imageWidth.max ? { imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max } : undefined;
-        const blob = await Promise.race([ic.takePhoto(opts).catch(() => ic.takePhoto()), sleep(8000).then(() => null)]);
+        const blob = await Promise.race([ic.takePhoto(opts).catch(() => ic.takePhoto()).catch(() => null), sleep(8000).then(() => null)]);
         if (blob) {
           const p = await decode(blob), ref = sig(frame, 0);
           let best = null;
@@ -2285,7 +2285,7 @@ html.m .dsk-acts{display:none}
         }
       }
     } catch {}
-    try { const cp = track && track.getCapabilities ? track.getCapabilities() : {}; cp.focusMode && cp.focusMode.includes("continuous") && track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+    try { const cp = track && track.getCapabilities ? track.getCapabilities() : {}; cp.focusMode && cp.focusMode.includes("continuous") && track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {}); } catch {}
     return c || frame;
   }
   async function addPhoto(c, goCrop = true) {
