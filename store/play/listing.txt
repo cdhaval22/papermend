@@ -1,0 +1,54 @@
+SHORT DESCRIPTION
+Edit PDF text in place, fill and sign forms, scan documents. All on your phone.
+
+FULL DESCRIPTION
+PaperMend lets you change the text inside your PDFs, not just draw boxes over it. Tap a line, type, and the old words are really replaced, in a matching font, size and colour.
+
+Everything happens on your phone. Your documents are never uploaded anywhere. No account, no ads, no tracking.
+
+EDIT TEXT IN PLACE
+• Tap any line to change it, fix typos, update dates, prices and names
+• Keeps the original font, size, colour, bold and italic where possible
+• Move text, add new text, edit whole paragraphs
+• Edit table rows and columns
+• Find and replace across the whole document
+• Type in many alphabets, including Greek, Cyrillic, Chinese, Japanese and Korean
+
+SCAN WITH YOUR CAMERA
+• Page edges are found automatically, and you can adjust the corners
+• Tilted pages are straightened to their real shape
+• Auto, Grayscale and Black & white looks remove shadows and uneven light
+• Scan several pages into one PDF
+• Optional text recognition (OCR) makes scans searchable and editable
+
+FORMS AND SIGNATURES
+• Fill in PDF forms: text fields, checkboxes, dropdowns, radio buttons
+• Add your own form fields, or let PaperMend detect them
+• Draw your signature once and reuse it
+
+MARK UP AND PROTECT
+• Highlight, underline, strike out, draw, shapes, arrows, stamps and comments
+• Redact sensitive text: it is removed from the file, not just covered
+• Add links, bookmarks, watermarks and page numbers
+• Password-protect a PDF, or remove a password you know
+
+PAGES
+• Rotate, reorder, delete, duplicate and crop pages
+• Combine several PDFs into one, or split a PDF into parts
+• Change page size (A4, Letter and more)
+• Turn photos and screenshots into a PDF
+• Save pages as JPG or PNG pictures, straight to your gallery
+
+READING
+• Night mode for comfortable reading in the dark
+• Reopens each file on the page where you left off
+• Read scanned pages in 14 languages with OCR
+
+OPEN AND SHARE EASILY
+• Open PDFs from any app with "Open with" or "Share"
+• Save with Android's own "Save as" screen, share, or print
+
+FREE AND OPEN SOURCE
+PaperMend is free, with no ads and no in-app purchases. It is open source (AGPL-3.0) and built on the MuPDF PDF engine and Tesseract OCR. Source code: https://github.com/cdhaval22/papermend
+
+Questions or feedback: padmaforge@gmail.com
