@@ -225,6 +225,29 @@ await step("print opens Android's print screen", async () => {
   return { focus: focus.trim() };
 });
 
+await step("feedback: app version and phone are known", async () => {
+  const info = await page.evaluate(async () => window.__native.PM.info());
+  if (!/^1\.1\./.test(info.version)) throw new Error("unexpected version " + JSON.stringify(info));
+  const mail = await page.evaluate(async () => { try { await window.__native.PM.email({ to: "padmaforge@gmail.com", subject: "test", body: "test" }); return "email app opened"; } catch (e) { return String(e.message || e); } });
+  await sleep(1500); await shot("feedback email");
+  if (mail === "email app opened") { await device.input.press("Back"); await sleep(1000); }
+  return { info, mail };
+});
+
+await step("back to home: tool sheet closes, file is in Recent", async () => {
+  await page.evaluate(() => __ed.setTool("rect")); await sleep(500);
+  await page.click("#mback"); await sleep(1500);
+  const r = await page.evaluate(() => ({
+    sheet: !!document.querySelector("#dp") && getComputedStyle(document.querySelector("#dp")).display !== "none" && !document.querySelector("#dp").hidden,
+    recent: document.querySelectorAll("#mhome .ri").length,
+    cont: !!document.querySelector("#mcont #mcx"),
+    logo: !!document.querySelector("#mbar .logo img"),
+  }));
+  if (r.sheet) throw new Error("tool sheet still shown on home");
+  if (!r.recent) throw new Error("Recent is empty");
+  return r;
+});
+
 await step("back button on the main screen leaves the app", async () => {
   await device.input.press("Back");
   await sleep(1500);

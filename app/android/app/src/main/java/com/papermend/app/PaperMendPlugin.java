@@ -149,6 +149,43 @@ public class PaperMendPlugin extends Plugin {
         }).start();
     }
 
+    /** App version and phone model, for the feedback email. */
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        String ver = "?";
+        try {
+            ver = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        r.put("version", ver);
+        r.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+        r.put("android", Build.VERSION.RELEASE);
+        r.put("sdk", Build.VERSION.SDK_INT);
+        call.resolve(r);
+    }
+
+    /** Opens the email app with a message to the developer already addressed. */
+    @PluginMethod
+    public void email(PluginCall call) {
+        String to = call.getString("to", "");
+        String subject = call.getString("subject", "");
+        String body = call.getString("body", "");
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+                i.putExtra(Intent.EXTRA_EMAIL, new String[] { to });
+                i.putExtra(Intent.EXTRA_SUBJECT, subject);
+                i.putExtra(Intent.EXTRA_TEXT, body);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(i);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("No email app found");
+            }
+        });
+    }
+
     /** Opens Android's print screen for a PDF file. */
     @PluginMethod
     public void print(PluginCall call) {

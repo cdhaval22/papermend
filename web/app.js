@@ -12696,6 +12696,7 @@ h("#pg").addEventListener("pointerdown", (o) => {
   let r = No(h("#dcol").value),
     e = parseFloat(h("#dsz").value) || 14;
   if (xe === "note") {
+    if (window.__noteAt && window.__noteAt(o, n)) return;
     if (window.__notePrompt) return void window.__notePrompt(o.clientX, o.clientY, "", (f) => { f && cn(
       (p) =>
         yr(p, "Text", (d) => {
@@ -12759,21 +12760,17 @@ h("#pg").addEventListener("pointerdown", (o) => {
       q("Type the stamp text first");
       return;
     }
-    En(
-      [],
-      [
-        {
-          ox: n[0],
-          oy: n[1],
-          txt: f,
-          size: e,
-          col: r,
-          fam: "Helv",
-          bold: xe === "txt",
-          it: !1,
-        },
-      ],
-      "Stamp added. Save when done.",
+    // a text box mark (not page text), so Select / move can move or delete it
+    const bold = xe === "txt", w = f.length * e * (bold ? 0.6 : 0.55) + e * 0.8;
+    cn(
+      (p) =>
+        yr(p, "FreeText", (d) => {
+          (d.setRect([n[0] - 2, n[1] - e * 0.95, n[0] + w, n[1] + e * 0.4]),
+            d.setContents(f),
+            d.setDefaultAppearance(bold ? "HeBo" : "Helv", e, r),
+            d.setBorderWidth(0));
+        }),
+      "Stamp added. Use Select / move to move it. Save when done.",
     );
   }
 });
@@ -13901,7 +13898,7 @@ Object.assign(window.__ed, {
     const out = [], pages = all ? [...Array(j.countPages()).keys()] : [ue];
     for (const pi of pages) {
       let list = []; try { list = markList(j.loadPage(pi)); } catch {}
-      list.forEach((a, i) => { let c = ""; try { c = a.getContents() || ""; } catch {} let au = ""; try { au = a.getAuthor() || ""; } catch {} out.push({ p: pi, i, t: a.getType(), r: a.getBounds(), c, au }); });
+      list.forEach((a, i) => { let c = ""; try { c = a.getContents() || ""; } catch {} let au = ""; try { au = a.getAuthor() || ""; } catch {} let wo = !1; try { wo = a.getType() === "Square" && a.getBorderWidth() === 0 && a.hasInteriorColor(); } catch {} out.push({ p: pi, i, t: a.getType(), r: a.getBounds(), c, au, wo }); });
     }
     return out;
   },
@@ -13933,7 +13930,9 @@ Object.assign(window.__ed, {
   whiteout(r, rgb) {
     try {
       ((window.__docVer = (window.__docVer || 0) + 1), Le.push(kt()), (Ot = []));
-      ko(zt, j, j.loadPage(ue), [{ c: rgb || [1, 1, 1], x0: r[0], y0: r[1], x1: r[2], y1: r[3] }], []);
+      // a filled box mark (not drawn into the page), so Select / move can move or delete it
+      const c = rgb || [1, 1, 1], a = j.loadPage(ue).createAnnotation("Square");
+      (a.setRect(r), a.setBorderWidth(0), a.setColor(c), a.setInteriorColor(c), a.update());
       (Ke(), q("Covered. The text underneath is still in the file; use Redact to remove it for good. Save when done.")); return true;
     } catch (e) { (Le.pop(), Ke(), q("Failed: " + e.message)); return false; }
   },
