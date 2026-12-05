@@ -1,9 +1,8 @@
 name: Build Android app
 
+# Builds only when started by hand: Actions → Build Android app → Run workflow.
+# (Pushing website changes doesn't create Android builds.)
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:

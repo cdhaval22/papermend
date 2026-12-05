@@ -1650,7 +1650,7 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
   let curName = null;
   async function drawHome() {
     const list = await allRecent(), loaded = !$("#viewer").hidden || (E().count && E().count() > 0);
-    home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more. Everything stays on this device.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button><div class="two"><button type="button" id="mscan">${ic("document_scanner", 20)}Scan</button><button type="button" id="mpics">${ic("image", 20)}Pictures to PDF</button></div></div>`
+    home.innerHTML = `<div class="hero"><h2>Edit your PDFs</h2><p>Change the text in place, fill in forms, sign, redact and more.</p><p class="mpriv">Your files never leave this device. Nothing is uploaded.</p><button type="button" id="mopen">${ic("folder_open")}Open a PDF</button><div class="two"><button type="button" id="mscan">${ic("document_scanner", 20)}Scan</button><button type="button" id="mpics">${ic("image", 20)}Pictures to PDF</button></div></div>`
       + (loaded && curName ? `<div class="cont" id="mcont">${ic("edit")}<div style="flex:1;min-width:0"><b style="font-weight:500">Continue editing</b><br><small style="color:var(--m-onv)">${esc(curName)}</small></div><button type="button" class="x" id="mcx" aria-label="Close this file">${ic("close", 20)}</button></div>` : "")
       + `<h3>Recent</h3>` + (list.length ? list.map((r, i) => `<div class="ri" data-i="${i}" role="button" tabindex="0"><span class="rth" style="background-image:url('${r.thumb || ""}')"></span><div class="tx"><b>${esc(r.name)}</b><small>${when(r.time)} · ${r.pages || "?"} page${r.pages === 1 ? "" : "s"}</small></div><button type="button" class="x" aria-label="Remove from recent">${ic("close", 20)}</button></div>`).join("") : '<p class="none">Files you open appear here.</p>');
     home.querySelector("#mopen").onclick = () => press("#open");
@@ -2721,4 +2721,21 @@ html.m #ocrhint .b{margin-left:0;width:100%;justify-content:flex-end}`;
   window.__feedback = feedback;
   const hpx = $("#hpx");
   if (hpx) { const fb = document.createElement("button"); fb.type = "button"; fb.id = "hpfb"; fb.textContent = "Send feedback"; fb.onclick = feedback; hpx.before(fb); }
+})();
+
+// ---- v28: desktop landing page (its markup and styles are in the page so it shows while the editor loads)
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), body = document.body;
+  const viewer = $("#viewer"), land = $("#land"), file = $("#file");
+  if (!viewer || !land) return;
+  const sync = () => body.classList.toggle("nodoc", viewer.hidden);
+  new MutationObserver(sync).observe(viewer, { attributes: true, attributeFilter: ["hidden"] }); sync();
+  ["#pages", "#undo", "#redo", "#save"].forEach((s) => { const b = $(s); b && b.addEventListener("click", (e) => { if (viewer.hidden) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
+  const op = land.querySelector(".lopen"), pics = land.querySelector(".lpics"), stat = land.querySelector(".lstat");
+  const ready = () => { const r = file && !file.disabled; op.disabled = pics.disabled = !r; op.textContent = r ? "Open a PDF" : "Loading the editor…"; };
+  file && new MutationObserver(ready).observe(file, { attributes: true, attributeFilter: ["disabled"] }); ready();
+  op.onclick = () => { const o = $("#open"); o && o.click(); };
+  pics.onclick = () => { const b = $("#dpics"); b ? b.click() : window.__v25 && window.__v25.pickPictures(); };
+  // problems while loading are shown on the landing page (the status line is hidden there)
+  const st = $("#st"); st && new MutationObserver(() => { const t = (st.textContent || "").trim(); const bad = /wrong|fail|can't|cannot|error|not supported/i.test(t); stat.hidden = !(bad && viewer.hidden); stat.textContent = t; }).observe(st, { childList: true, characterData: true, subtree: true });
 })();

@@ -32,8 +32,11 @@ The whole editor is one web page (`web/`), built from:
 (open PDFs from other apps, Save as, Share, Print, back button). The native code is in
 `app/android/app/src/main/java/com/papermend/app/`.
 
+## Website
+The web version is live at https://papermend.padmaforge.com (Cloudflare Pages). Build it with `bash scripts/build-www.sh`; the folder `app/www` (index.html, lang/) plus `docs/privacy.html` is what gets uploaded.
+
 ## Building
-Every push to `main` runs the **Build Android app** workflow (`.github/workflows/android.yml`) on GitHub:
+The **Build Android app** workflow (`.github/workflows/android.yml`) runs when started by hand on GitHub (Actions → Build Android app → Run workflow):
 1. `scripts/build-www.sh` builds the editor page into `app/www`
 2. `npx cap sync android` copies it into the Android project
 3. Gradle builds **PaperMend-test-apk** (installable test app) and, if signing secrets are set, the **Play Store bundle**

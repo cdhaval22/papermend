@@ -12166,7 +12166,9 @@ document.querySelectorAll("[data-m]").forEach((o) =>
 );
 async function Ed(o, n) {
   try {
-    let r = await claude.use("downloads");
+    // inside Claude or the Android app: their save; on an ordinary website: the browser's download
+    let r = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (!r && !(window.claude && window.claude.use)) r = { save: async ({ filename, data }) => { const u = URL.createObjectURL(new Blob([data])), a = document.createElement("a"); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } };
     return r
       ? (await r.save({ filename: o, data: n }), q("Saved " + o), !0)
       : (q("Saving isn't available in this view"), !1);
