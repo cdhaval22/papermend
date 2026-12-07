@@ -1642,6 +1642,8 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     snack.textContent = t; snack.classList.add("show"); clearTimeout(sT);
     sT = setTimeout(() => snack.classList.remove("show"), t.length > 90 ? 6000 : 3200);
   }).observe($("#st"), { childList: true, characterData: true, subtree: true });
+  // a message that must show even on the home screen (e.g. "Press back again to exit")
+  window.__snack = (t, ms) => { snack.textContent = t; snack.classList.add("show"); clearTimeout(sT); sT = setTimeout(() => snack.classList.remove("show"), ms || 2200); };
 
   // ---- page number chip while scrolling
   const chip = document.createElement("div"); chip.id = "mpage"; body.append(chip);
@@ -2805,7 +2807,7 @@ html.m #ocrhint .b{margin-left:0;width:100%;justify-content:flex-end}`;
   const PLAY = "https://play.google.com/store/apps/details?id=com.papermend.app", WEB = "https://papermend.padmaforge.com", STUDIO = "https://padmaforge.com";
   // Android back on the main screen: the first press only warns
   let lastBack = 0;
-  window.__backExit = () => { const now = Date.now(); if (now - lastBack < 2200) return true; lastBack = now; st("Press back again to exit"); return false; };
+  window.__backExit = () => { const now = Date.now(); if (now - lastBack < 2200) return true; lastBack = now; window.__snack ? window.__snack("Press back again to exit", 2200) : st("Press back again to exit"); return false; };
   // links open in the browser (or the Play Store app) on Android, in a new tab on the web
   window.__openUrl = async (url, fallback) => {
     const N = window.__native;
