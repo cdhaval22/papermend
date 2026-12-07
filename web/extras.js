@@ -1532,6 +1532,9 @@ document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEX
     if (!panelOpen && window.__mBack && window.__mBack()) return;
     const side = [...document.querySelectorAll(".side3, #cmts")].find((e) => !e.hidden);
     if (side) { side.hidden = true; side.open = false; return; }
+    const tour = document.querySelector("#tour"); if (tour) { const sk = tour.querySelector("[data-a=skip]"); sk && sk.textContent ? sk.click() : tour.querySelector("[data-a=next]").click(); return; }
+    // on the home screen with nothing open, Back is about leaving the app (the editor behind it is not touched)
+    if (document.body.classList.contains("m-home") && visible() === 0) { if (window.__backExit && !window.__backExit()) return; APP.minimizeApp(); return; }
     const before = visible(), pgc = $("#pg") && $("#pg").className;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
