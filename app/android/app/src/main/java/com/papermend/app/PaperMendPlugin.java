@@ -186,6 +186,31 @@ public class PaperMendPlugin extends Plugin {
         });
     }
 
+    /** Opens a web address or a Play Store page in the right app (browser or Play Store). */
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        String fallback = call.getString("fallback", "");
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(i);
+                call.resolve();
+            } catch (Exception e) {
+                if (fallback.isEmpty()) { call.reject("Nothing can open this link"); return; }
+                try {
+                    Intent f = new Intent(Intent.ACTION_VIEW, Uri.parse(fallback));
+                    f.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().startActivity(f);
+                    call.resolve();
+                } catch (Exception e2) {
+                    call.reject("Nothing can open this link");
+                }
+            }
+        });
+    }
+
     /** Opens Android's print screen for a PDF file. */
     @PluginMethod
     public void print(PluginCall call) {

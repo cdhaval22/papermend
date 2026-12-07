@@ -57,6 +57,15 @@ await step("home screen on first start", async () => {
   return { phoneLayout: await page.evaluate(() => document.documentElement.classList.contains("m")) };
 });
 
+await step("first-start tour shows and can be skipped", async () => {
+  await page.waitForSelector("#tour", { timeout: 10000 });
+  await shot("tour");
+  const title = await page.evaluate(() => document.querySelector("#tour h2").textContent);
+  await page.click("#tour [data-a=skip]"); await sleep(500);
+  if (await page.evaluate(() => !!document.querySelector("#tour"))) throw new Error("tour still open");
+  return { title };
+});
+
 await step("open a PDF with 'Open with'", async () => {
   const t = Date.now();
   await sh(`am start -a android.intent.action.VIEW -d ${URI("test-suite.pdf")} -t application/pdf -n com.papermend.app/.MainActivity`);
@@ -227,7 +236,7 @@ await step("print opens Android's print screen", async () => {
 
 await step("feedback: app version and phone are known", async () => {
   const info = await page.evaluate(async () => window.__native.PM.info());
-  if (!/^1\.1\./.test(info.version)) throw new Error("unexpected version " + JSON.stringify(info));
+  if (!/^1\.2\./.test(info.version)) throw new Error("unexpected version " + JSON.stringify(info));
   const mail = await page.evaluate(async () => { try { await window.__native.PM.email({ to: "padmaforge@gmail.com", subject: "test", body: "test" }); return "email app opened"; } catch (e) { return String(e.message || e); } });
   await sleep(1500); await shot("feedback email");
   if (mail === "email app opened") { await device.input.press("Back"); await sleep(1000); }
@@ -245,12 +254,16 @@ await step("back to home: tool sheet closes, file is in Recent", async () => {
   }));
   if (r.sheet) throw new Error("tool sheet still shown on home");
   if (!r.recent) throw new Error("Recent is empty");
+  r.links = await page.evaluate(() => { document.querySelector("#help").click(); const h = document.querySelector("#hp"); const out = [...h.querySelectorAll(".hpx2 button")].map((b) => b.textContent); document.querySelector("#hpx").click(); return out; });
+  if (!r.links.includes("Rate PaperMend")) throw new Error("no Rate button in Help: " + r.links);
   return r;
 });
 
-await step("back button on the main screen leaves the app", async () => {
+await step("back button on the main screen: press again to exit", async () => {
   await device.input.press("Back");
-  await sleep(1500);
+  await sleep(700);
+  const warn = await page.evaluate(() => (document.querySelector("#msnack") || {}).textContent || "");
+  if (!/again to exit/i.test(warn)) throw new Error("no 'press again' message: " + warn);
   await device.input.press("Back");
   await sleep(2000);
   const focus = await sh("dumpsys window | grep -E 'mCurrentFocus' | head -1");
