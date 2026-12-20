@@ -12706,7 +12706,7 @@ h("#pg").addEventListener("pointerdown", (o) => {
             d.setContents(f),
             d.setColor(r));
         }),
-      "Note added. Save when done.",
+      "Comment added. Save when done.",
     ); });
     let f = prompt("Note text");
     if (!f) return;
@@ -12717,7 +12717,7 @@ h("#pg").addEventListener("pointerdown", (o) => {
             d.setContents(f),
             d.setColor(r));
         }),
-      "Note added. Save when done.",
+      "Comment added. Save when done.",
     );
   } else if (xe === "chk" || xe === "crs") {
     let f = e,
@@ -13735,6 +13735,11 @@ window.__ed = {
   count: () => (j ? j.countPages() : 0),
   bounds: (i) => j.loadPage(i).getBounds(),
   geom: () => ({ b: ne, W: Me, H: Ze }),
+  // the current page as RGB pixels at a chosen scale (OCR text style: ink colour and stroke weight)
+  pixels(sc) {
+    const p = j.loadPage(ue), r = p.toPixmap(dt.scale(sc, sc), Q.DeviceRGB, !1, !1);
+    return { d: r.getPixels(), w: r.getWidth(), h: r.getHeight(), st: r.getStride(), b: p.getBounds(), S: sc };
+  },
   render(i, w) {
     const p = j.loadPage(i), b = p.getBounds(), s = Math.max(0.05, w / (b[2] - b[0]));
     return URL.createObjectURL(new Blob([p.toPixmap(dt.scale(s, s), Q.DeviceRGB, !1, !0).asPNG()], { type: "image/png" }));

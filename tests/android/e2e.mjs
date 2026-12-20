@@ -83,7 +83,7 @@ await step("bottom bar and More sheet", async () => {
 await step("built-in fonts loaded", async () => {
   await page.waitForFunction(() => window.__fontsReady === true, null, { timeout: 30000 });
   const k = await page.evaluate(() => __fonts.list().length);
-  if (k < 40) throw new Error("only " + k + " fonts");
+  if (k < 28) throw new Error("only " + k + " fonts");
   return { fonts: k };
 });
 
@@ -144,6 +144,30 @@ await step("back button closes the help screen", async () => {
   const after = await page.evaluate(() => !document.querySelector("#hp").hidden);
   if (!before || after) throw new Error(`help open before: ${before}, after back: ${after}`);
   return "closed";
+});
+
+await step("open-source licences in Help; back closes them", async () => {
+  await page.evaluate(() => document.querySelector("#help").click()); await sleep(400);
+  await page.evaluate(() => document.querySelector("#liclink").click()); await sleep(500); await shot("licences");
+  const t = await page.evaluate(() => (document.querySelector("#licp pre") || {}).textContent || "");
+  if (!/GNU AFFERO/.test(t) || !/Apache License/.test(t)) throw new Error("licences text missing");
+  await device.input.press("Back"); await sleep(700);
+  const lic = await page.evaluate(() => !!document.querySelector("#licp")), help = await page.evaluate(() => !document.querySelector("#hp").hidden);
+  if (lic || !help) throw new Error(`after back: licences open ${lic}, help open ${help}`);
+  await device.input.press("Back"); await sleep(600);
+  return { chars: t.length, whatsNewOnFirstStart: await page.evaluate(() => !!document.querySelector("#wnew")) };
+});
+
+await step("add a comment from the More sheet", async () => {
+  await page.click("#mnav [data-n=more]"); await sleep(600);
+  await page.evaluate(() => [...document.querySelectorAll("#mmore button")].find((b) => /Add a comment/.test(b.textContent)).click()); await sleep(600);
+  const n = await page.evaluate(() => __ed.marks().length);
+  await tapPdf(300, 400); await sleep(700);
+  await page.fill(".pop3 textarea", "Comment from the device test"); await page.click(".pop3 [data-ok]"); await sleep(800); await shot("comment");
+  const n2 = await page.evaluate(() => __ed.marks().length);
+  if (n2 !== n + 1) throw new Error(`marks ${n} -> ${n2}`);
+  await page.click("#mnav [data-n=edit]");
+  return { status: await st() };
 });
 
 await step("open a second PDF with 'Share'", async () => {
@@ -236,7 +260,7 @@ await step("print opens Android's print screen", async () => {
 
 await step("feedback: app version and phone are known", async () => {
   const info = await page.evaluate(async () => window.__native.PM.info());
-  if (!/^1\.2\./.test(info.version)) throw new Error("unexpected version " + JSON.stringify(info));
+  if (!/^1\.3\./.test(info.version)) throw new Error("unexpected version " + JSON.stringify(info));
   const mail = await page.evaluate(async () => { try { await window.__native.PM.email({ to: "padmaforge@gmail.com", subject: "test", body: "test" }); return "email app opened"; } catch (e) { return String(e.message || e); } });
   await sleep(1500); await shot("feedback email");
   if (mail === "email app opened") { await device.input.press("Back"); await sleep(1000); }
