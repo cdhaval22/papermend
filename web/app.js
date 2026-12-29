@@ -10480,6 +10480,44 @@ function Su() {
     });
     g ? g.push(l) : p.push([l]);
   }
+  // Two tables of the same width with a small gap between them are not one table (1.3.x).
+  // Cut a run of rules where the gap is not part of the table: no column line runs through it (for
+  // tables with column lines), text sits in it outside the table's edges (a heading), or (tables
+  // without column lines) it is an empty gap much taller than the table's rows.
+  {
+    const inX = (v, D, l) => v.x >= Math.min(D.a, l.a) - 2 && v.x <= Math.max(D.b, l.b) + 2;
+    const spanned = (D, l) => {
+      const gap = l.y - D.y, cov = new Map();
+      for (const v of n) {
+        if (!inX(v, D, l)) continue;
+        const ov = Math.min(v.b, l.y) - Math.max(v.a, D.y);
+        if (ov <= 0) continue;
+        const k = Math.round(v.x / 1.5);
+        cov.set(k, (cov.get(k) || 0) + ov);
+      }
+      for (const c of cov.values()) if (c >= 0.8 * gap) return !0;
+      return !1;
+    };
+    const mid = (O) => (O.b[1] + O.b[3]) / 2;
+    const heading = (D, l) =>
+      Ce.some((O) => mid(O) > D.y + 0.5 && mid(O) < l.y - 0.5 && O.b[2] > Math.min(D.a, l.a) - 2 && O.b[0] < Math.max(D.b, l.b) + 2 &&
+        (O.b[0] < Math.min(D.a, l.a) - 2 || O.b[2] > Math.max(D.b, l.b) + 2));
+    const empty = (D, l) => !Ce.some((O) => mid(O) > D.y && mid(O) < l.y && O.b[2] > D.a && O.b[0] < D.b);
+    const out = [];
+    for (const grp of p) {
+      if (grp.length < 2) { out.push(grp); continue; }
+      const hasV = n.some((v) => v.x >= grp[0].a - 2 && v.x <= grp[0].b + 2 && v.a < grp[grp.length - 1].y && v.b > grp[0].y);
+      const gaps = grp.slice(1).map((l, k) => l.y - grp[k].y).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
+      let cur = [grp[0]];
+      for (let k = 1; k < grp.length; k++) {
+        const D = grp[k - 1], l = grp[k], gap = l.y - D.y;
+        const cut = (hasV && !spanned(D, l)) || heading(D, l) || (!hasV && gap > 2.2 * med && empty(D, l));
+        if (cut) { out.push(cur); cur = [l]; } else cur.push(l);
+      }
+      out.push(cur);
+    }
+    p = out;
+  }
   let d = p
     .filter((l) => l.length >= 3)
     .map((l) =>
